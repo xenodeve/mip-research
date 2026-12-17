@@ -1,0 +1,3064 @@
+{
+ "plan": "modules master plan SE3, \"Next, when a place in hand frees\": the two open CPU parts, reach before any mechanism",
+ "date": "2026-12-17",
+ "label": "records of 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (SE2 and SE3 Search records, each folder its own frozen tree); read on CPU, no engine",
+ "script": "scripts/pc/se3_open_reach.py (counts, ids and positions only; records.json and ids.jsonl read through it; verdicts, triage, reader logs and .env never opened; rule score = record `right`)",
+ "records_scanned": {
+  "part_a": [
+   "search/se3-fork-se2-own/fact",
+   "search/se3-fork-se2-other/fact",
+   "bed4/fp-se3live-own/antiloop",
+   "bed4/fp-se3live-other/antiloop",
+   "bed4/fp-se3chk-own-oracle/antiloop",
+   "bed4/fp-se3fin-own-oracle/antiloop",
+   "bed4/fp-se3fresh-own-oracle/antiloop"
+  ],
+  "part_a_references": {
+   "search/se3-fork-se2-own/fact": [
+    "search/se3-fork-se2-own/none"
+   ],
+   "search/se3-fork-se2-other/fact": [
+    "search/se3-fork-se2-other/none"
+   ],
+   "bed4/fp-se3live-own/antiloop": "SE2 antiloop f00-f07 (another tree)",
+   "bed4/fp-se3live-other/antiloop": "SE2 antiloop f00-f07 (another tree)",
+   "bed4/fp-se3chk-own-oracle/antiloop": [
+    "bed4/fp-se3chk-own-ref/antiloop"
+   ],
+   "bed4/fp-se3fin-own-oracle/antiloop": [
+    "bed4/fp-se3fin-own-ref/antiloop"
+   ],
+   "bed4/fp-se3fresh-own-oracle/antiloop": [
+    "bed4/fp-se3fresh-own-ref/antiloop"
+   ]
+  },
+  "part_b": [
+   "bed4/fp-search-s2-f00-r/stack",
+   "bed4/fp-search-s2al-f00/antiloop",
+   "bed4/fp-search-s2al-f01/antiloop",
+   "bed4/fp-search-s2al-f02/antiloop",
+   "bed4/fp-search-s2al-f03/antiloop",
+   "bed4/fp-search-s2al-f04/antiloop",
+   "bed4/fp-search-s2al-f05/antiloop",
+   "bed4/fp-search-s2al-f06/antiloop",
+   "bed4/fp-search-s2al-f07/antiloop",
+   "bed4/fp-search-s2al-f08/antiloop",
+   "bed4/fp-search-s2al-f09/antiloop",
+   "bed4/fp-se3chk-own-oracle/antiloop",
+   "bed4/fp-se3chk-own-ref/antiloop",
+   "bed4/fp-se3fin-own-oracle/antiloop",
+   "bed4/fp-se3fin-own-ref/antiloop",
+   "bed4/fp-se3fresh-own-oracle/antiloop",
+   "bed4/fp-se3fresh-own-ref/antiloop",
+   "bed4/fp-se3live-other/antiloop",
+   "bed4/fp-se3live-own/antiloop",
+   "search/se3-fork-se2-other/fact",
+   "search/se3-fork-se2-other/none",
+   "search/se3-fork-se2-own/fact",
+   "search/se3-fork-se2-own/none",
+   "search/se3-fork-se2-smoke/fact",
+   "search/se3-fork-se2-smoke/none"
+  ],
+  "part_b_note": "every folder of the SE2 / SE3 Search records whose arm has --answer-close on (arm.json); answers deduplicated by a hash of (prompt tail, out_ids): 2,012 distinct answers; control first passes (no answer close) are out of scope",
+  "not_opened": "fresh-1211-final, fresh1211-final, py4fgf, gen-final, D:/mip-work-d; no reply text, gold, alias, atom or passage printed"
+ },
+ "knowledge_entries": [
+  "CM-00 (reuse first)",
+  "CM-08 and CM-14 (the class rule: M21, stale labels)",
+  "CM-11 (a loop kind of the module)",
+  "PB-37 (answer-turn loops past the reads; simpleqa-468#0 already cited as a related instance)",
+  "IV-A7 (TL-gap cross-boundary read, reused for --turn-anchor)"
+ ],
+ "knowledge_note": "PB-37 should gain: popqa-4090925#0 (SE3 fork, fact arm, cover_cap 32768 on) is a stored instance of its drifting shape, which PB-37 says is not on record; and the guard-progress finding below. Not edited here: problems.md has another editor; flagged for the master agent.",
+ "A": {
+  "case": "An answer whose thinking held a steered retrieved atom is labelled guided by software (retrieved) when its committed value stands in the atom. Open after M21 (results/modules-1201/se3-fork-se2.json answer_class_relabel.limits): the alias branch reads the gold, so it labels right answers only; a wrong reply that elaborates on the atom value is not labelled; the gold-free equal-run branch also labels a reference twin that never saw the atom.",
+  "what_it_changes": "labels only (a diagnostic of which part supplied the value); no answer, score, pair or pass changes. Reach in wrong answers a mechanism could change: 0 by construction.",
+  "applied_answers": 508,
+  "applied_right": 113,
+  "applied_wrong": 395,
+  "guided_retrieved_right": 113,
+  "guided_retrieved_wrong": 30,
+  "right_guided_by_alias_branch_only": {
+   "answers": 54,
+   "questions_distinct": 41,
+   "sets": 7,
+   "note": "the gold-dependent labels: under a gold-free rule they would be the model's own"
+  },
+  "right_guided_by_equal_run": 59,
+  "wrong_guided_by_equal_run": 30,
+  "wrong_model_own_containment_would_label": {
+   "answers": 18,
+   "questions_distinct": 14,
+   "sets": 6
+  },
+  "twins": {
+   "read": 508,
+   "labelled_by_HEAD_rule_right": 22,
+   "labelled_by_HEAD_rule_wrong": 29,
+   "labelled_by_equal_run_right": 15,
+   "labelled_by_equal_run_wrong": 29,
+   "labelled_by_containment_right": 18,
+   "labelled_by_containment_wrong": 52
+  },
+  "reading": "equal-run labels 89 arm answers (59 right, 30 wrong) against 44 twins that never saw the atom; containment would add 18 wrong arm answers (14 q) but labels 70 twins (18 right, 52 wrong): it separates the arms less than the rule in place, as M21 found. No gold-free rule found reads the elaborated wrong reply without labelling the twins.",
+  "checks": "reproduces the stored counts: fork own 28 right guided (18 equal run, 10 alias only), twin equal run 10 of 110 (6 R, 4 W); other 12 (7, 5), 10 of 56; fresh 30 guided (23 R); final 21 (18 R); check 2 wrong guided; live 9 wrong guided",
+  "recommendation": "no mechanism reach (labels only). Extend the existing rule's report, not the rule: each read states the guided class by the gold-free equal-run branch alone beside the current label, with the twins' equal-run base rate (44 of 508); CPU, no GPU. Closing the item, or leaving it as a known limit, is the master agent's call.",
+  "per_set": {
+   "search/se3-fork-se2-own/fact": {
+    "set": "se3-fork (SE2 tune side)",
+    "reference": [
+     "search/se3-fork-se2-own/none"
+    ],
+    "answers": {
+     "applied": 110,
+     "applied right": 28,
+     "applied wrong": 82,
+     "class guided retrieved right": 28,
+     "class guided retrieved wrong": 6,
+     "class model_own wrong": 76,
+     "guided by the alias branch only right": 10,
+     "guided by the equal-run branch right": 18,
+     "guided by the equal-run branch wrong": 6,
+     "model_own, containment would label wrong": 5,
+     "twin labelled by containment right": 6,
+     "twin labelled by containment wrong": 13,
+     "twin labelled by the HEAD rule right": 6,
+     "twin labelled by the HEAD rule wrong": 4,
+     "twin labelled by the equal-run branch right": 6,
+     "twin labelled by the equal-run branch wrong": 4,
+     "twins read": 110
+    },
+    "questions": {
+     "applied": 38,
+     "class guided retrieved right": 16,
+     "class guided retrieved wrong": 5,
+     "class model_own wrong": 34,
+     "guided by the alias branch only right": 8,
+     "model_own, containment would label wrong": 4,
+     "twin labelled by the HEAD rule right": 3,
+     "twin labelled by the HEAD rule wrong": 4
+    },
+    "ids": {
+     "guided by the alias branch only right": [
+      "popqa-1121512#0",
+      "popqa-1634003#0",
+      "popqa-1634003#1",
+      "popqa-3088225#0",
+      "popqa-3088225#1",
+      "popqa-3591887#1",
+      "popqa-4090043#0",
+      "popqa-4399293#0",
+      "popqa-5345484#1",
+      "simpleqa-2937#1"
+     ],
+     "model_own, containment would label wrong": [
+      "popqa-1294409#0",
+      "popqa-2126879#0",
+      "popqa-2126879#1",
+      "popqa-3524273#1",
+      "popqa-5545849#1"
+     ]
+    }
+   },
+   "search/se3-fork-se2-other/fact": {
+    "set": "se3-fork (SE2 tune side)",
+    "reference": [
+     "search/se3-fork-se2-other/none"
+    ],
+    "answers": {
+     "applied": 56,
+     "applied right": 12,
+     "applied wrong": 44,
+     "class guided retrieved right": 12,
+     "class guided retrieved wrong": 3,
+     "class model_own wrong": 41,
+     "guided by the alias branch only right": 5,
+     "guided by the equal-run branch right": 7,
+     "guided by the equal-run branch wrong": 3,
+     "model_own, containment would label wrong": 2,
+     "twin labelled by containment right": 6,
+     "twin labelled by containment wrong": 8,
+     "twin labelled by the HEAD rule right": 7,
+     "twin labelled by the HEAD rule wrong": 5,
+     "twin labelled by the equal-run branch right": 5,
+     "twin labelled by the equal-run branch wrong": 5,
+     "twins read": 56
+    },
+    "questions": {
+     "applied": 20,
+     "class guided retrieved right": 6,
+     "class guided retrieved wrong": 3,
+     "class model_own wrong": 17,
+     "guided by the alias branch only right": 3,
+     "model_own, containment would label wrong": 2,
+     "twin labelled by the HEAD rule right": 3,
+     "twin labelled by the HEAD rule wrong": 5
+    },
+    "ids": {
+     "guided by the alias branch only right": [
+      "popqa-1638077#1",
+      "simpleqa-2711#1",
+      "simpleqa-2711#1",
+      "simpleqa-3891#1",
+      "simpleqa-3891#1"
+     ],
+     "model_own, containment would label wrong": [
+      "popqa-1638077#0",
+      "popqa-1729008#1"
+     ]
+    }
+   },
+   "bed4/fp-se3live-own/antiloop": {
+    "set": "se3-live (oracle, tune side)",
+    "reference": "SE2 antiloop f00-f07 (another tree)",
+    "answers": {
+     "applied": 45,
+     "applied right": 10,
+     "applied wrong": 35,
+     "class guided retrieved right": 10,
+     "class guided retrieved wrong": 5,
+     "class model_own wrong": 30,
+     "guided by the alias branch only right": 4,
+     "guided by the equal-run branch right": 6,
+     "guided by the equal-run branch wrong": 5,
+     "model_own, containment would label wrong": 3,
+     "twin labelled by containment wrong": 6,
+     "twin labelled by the HEAD rule wrong": 2,
+     "twin labelled by the equal-run branch wrong": 2,
+     "twins read": 45
+    },
+    "questions": {
+     "applied": 28,
+     "class guided retrieved right": 9,
+     "class guided retrieved wrong": 5,
+     "class model_own wrong": 22,
+     "guided by the alias branch only right": 4,
+     "model_own, containment would label wrong": 2,
+     "twin labelled by the HEAD rule wrong": 2
+    },
+    "ids": {
+     "guided by the alias branch only right": [
+      "popqa-1634003#0",
+      "popqa-3088225#1",
+      "popqa-4090925#1",
+      "simpleqa-2937#0"
+     ],
+     "model_own, containment would label wrong": [
+      "popqa-2126879#0",
+      "popqa-2126879#1",
+      "popqa-4090043#1"
+     ]
+    }
+   },
+   "bed4/fp-se3live-other/antiloop": {
+    "set": "se3-live (oracle, tune side)",
+    "reference": "SE2 antiloop f00-f07 (another tree)",
+    "answers": {
+     "applied": 28,
+     "applied right": 5,
+     "applied wrong": 23,
+     "class guided retrieved right": 5,
+     "class guided retrieved wrong": 4,
+     "class model_own wrong": 19,
+     "guided by the alias branch only right": 3,
+     "guided by the equal-run branch right": 2,
+     "guided by the equal-run branch wrong": 4,
+     "twin labelled by containment right": 3,
+     "twin labelled by containment wrong": 4,
+     "twin labelled by the HEAD rule right": 4,
+     "twin labelled by the HEAD rule wrong": 3,
+     "twin labelled by the equal-run branch right": 2,
+     "twin labelled by the equal-run branch wrong": 3,
+     "twins read": 28
+    },
+    "questions": {
+     "applied": 18,
+     "class guided retrieved right": 5,
+     "class guided retrieved wrong": 3,
+     "class model_own wrong": 13,
+     "guided by the alias branch only right": 3,
+     "twin labelled by the HEAD rule right": 4,
+     "twin labelled by the HEAD rule wrong": 3
+    },
+    "ids": {
+     "guided by the alias branch only right": [
+      "simpleqa-1549#0",
+      "simpleqa-2711#1",
+      "simpleqa-4247#0"
+     ]
+    }
+   },
+   "bed4/fp-se3chk-own-oracle/antiloop": {
+    "set": "se3-check",
+    "reference": [
+     "bed4/fp-se3chk-own-ref/antiloop"
+    ],
+    "answers": {
+     "applied": 55,
+     "applied right": 17,
+     "applied wrong": 38,
+     "class guided retrieved right": 17,
+     "class guided retrieved wrong": 2,
+     "class model_own wrong": 36,
+     "guided by the alias branch only right": 9,
+     "guided by the equal-run branch right": 8,
+     "guided by the equal-run branch wrong": 2,
+     "model_own, containment would label wrong": 1,
+     "twin labelled by containment right": 1,
+     "twin labelled by containment wrong": 7,
+     "twin labelled by the HEAD rule right": 1,
+     "twin labelled by the HEAD rule wrong": 5,
+     "twin labelled by the equal-run branch right": 1,
+     "twin labelled by the equal-run branch wrong": 5,
+     "twins read": 55
+    },
+    "questions": {
+     "applied": 35,
+     "class guided retrieved right": 12,
+     "class guided retrieved wrong": 2,
+     "class model_own wrong": 25,
+     "guided by the alias branch only right": 7,
+     "model_own, containment would label wrong": 1,
+     "twin labelled by the HEAD rule right": 1,
+     "twin labelled by the HEAD rule wrong": 4
+    },
+    "ids": {
+     "guided by the alias branch only right": [
+      "popqa-2342353#0",
+      "popqa-307608#0",
+      "popqa-307608#1",
+      "popqa-5125563#1",
+      "popqa-5762643#0",
+      "popqa-5762643#1",
+      "popqa-619022#1",
+      "popqa-6290826#1",
+      "simpleqa-271#0"
+     ],
+     "model_own, containment would label wrong": [
+      "popqa-381112#1"
+     ]
+    }
+   },
+   "bed4/fp-se3fin-own-oracle/antiloop": {
+    "set": "se3-final-half",
+    "reference": [
+     "bed4/fp-se3fin-own-ref/antiloop"
+    ],
+    "answers": {
+     "applied": 99,
+     "applied right": 18,
+     "applied wrong": 81,
+     "class guided retrieved right": 18,
+     "class guided retrieved wrong": 3,
+     "class model_own wrong": 78,
+     "guided by the alias branch only right": 8,
+     "guided by the equal-run branch right": 10,
+     "guided by the equal-run branch wrong": 3,
+     "model_own, containment would label wrong": 4,
+     "twin labelled by containment wrong": 8,
+     "twin labelled by the HEAD rule right": 1,
+     "twin labelled by the HEAD rule wrong": 6,
+     "twin labelled by the equal-run branch wrong": 6,
+     "twins read": 99
+    },
+    "questions": {
+     "applied": 60,
+     "class guided retrieved right": 14,
+     "class guided retrieved wrong": 3,
+     "class model_own wrong": 53,
+     "guided by the alias branch only right": 8,
+     "model_own, containment would label wrong": 3,
+     "twin labelled by the HEAD rule right": 1,
+     "twin labelled by the HEAD rule wrong": 5
+    },
+    "ids": {
+     "model_own, containment would label wrong": [
+      "popqa-4196348#0",
+      "popqa-4561661#1",
+      "popqa-5921989#0",
+      "popqa-5921989#1"
+     ],
+     "guided by the alias branch only right": [
+      "popqa-1811013#0",
+      "popqa-1934027#1",
+      "popqa-2308777#1",
+      "popqa-3559442#0",
+      "popqa-5910105#1",
+      "popqa-5927575#0",
+      "popqa-705730#1",
+      "simpleqa-3531#0"
+     ]
+    }
+   },
+   "bed4/fp-se3fresh-own-oracle/antiloop": {
+    "set": "se3-fresh",
+    "reference": [
+     "bed4/fp-se3fresh-own-ref/antiloop"
+    ],
+    "answers": {
+     "applied": 115,
+     "applied right": 23,
+     "applied wrong": 92,
+     "class guided retrieved right": 23,
+     "class guided retrieved wrong": 7,
+     "class model_own wrong": 85,
+     "guided by the alias branch only right": 15,
+     "guided by the equal-run branch right": 8,
+     "guided by the equal-run branch wrong": 7,
+     "model_own, containment would label wrong": 3,
+     "twin labelled by containment right": 2,
+     "twin labelled by containment wrong": 6,
+     "twin labelled by the HEAD rule right": 3,
+     "twin labelled by the HEAD rule wrong": 4,
+     "twin labelled by the equal-run branch right": 1,
+     "twin labelled by the equal-run branch wrong": 4,
+     "twins read": 115
+    },
+    "questions": {
+     "applied": 69,
+     "class guided retrieved right": 18,
+     "class guided retrieved wrong": 6,
+     "class model_own wrong": 56,
+     "guided by the alias branch only right": 12,
+     "model_own, containment would label wrong": 3,
+     "twin labelled by the HEAD rule right": 3,
+     "twin labelled by the HEAD rule wrong": 4
+    },
+    "ids": {
+     "guided by the alias branch only right": [
+      "popqa-1307810#0",
+      "popqa-1409536#1",
+      "popqa-1596119#0",
+      "popqa-2797324#1",
+      "popqa-283289#1",
+      "popqa-3174290#1",
+      "popqa-3182757#0",
+      "popqa-3182757#1",
+      "popqa-3321922#0",
+      "popqa-4569247#0",
+      "popqa-46385#0",
+      "popqa-46385#1",
+      "popqa-5725307#0",
+      "popqa-5725307#1",
+      "popqa-631563#1"
+     ],
+     "model_own, containment would label wrong": [
+      "popqa-3463617#1",
+      "popqa-3753591#0",
+      "popqa-6031512#1"
+     ]
+    }
+   }
+  }
+ },
+ "B": {
+  "case": "After the thinking is closed, the answer turn runs long before an answer-turn read ends it (or never: the turn ends on its own).",
+  "distribution_of_turn_tokens": {
+   "16,385-32,768": 11,
+   "32,769-65,536": 18,
+   "4,097-8,192": 11,
+   "8,193-16,384": 3,
+   "<= 4,096": 1967,
+   "> 65,536": 2
+  },
+  "denominator": "2,012 distinct answers of the arms with --answer-close on",
+  "turns_over_cover_window_32768": {
+   "answers": 20,
+   "questions": 19,
+   "right": 2,
+   "first_fire_replayed": {
+    "cover": 12,
+    "shape": 5,
+    "line_back": 3
+   }
+  },
+  "B1_drifting_past_every_read": {
+   "case": "a reply turn that forms no exact cycle, no masked (counting) cycle, no shape cycle and a Cover share below 0.97, so only line_back (a line of 12+ tokens back 16 times) ends it, past 100k turn tokens",
+   "answers": 2,
+   "questions": 2,
+   "sets": [
+    "se3-fork (SE2 tune side)",
+    "se3-fresh"
+   ],
+   "right": 0,
+   "cases": [
+    {
+     "folder": "bed4/fp-se3fresh-own-oracle/antiloop",
+     "id": "simpleqa-468",
+     "sample": 0,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 102711,
+     "first_fire_replayed": {
+      "at": 141315,
+      "turn_offset": 102401,
+      "kind": "line_back",
+      "turn_start": 38914,
+      "rewind_finds": false,
+      "close_cut": false
+     },
+     "first_by_read": {
+      "line_back (any cadence)": 102400
+     },
+     "cover_share_max": 0.8225,
+     "shape_rounds_max": 10,
+     "guard_declines_in_turn": 0,
+     "whitespace_token_share": 0.395,
+     "line_end_tokens": 3579,
+     "closes_in_turn": 0,
+     "events": [
+      [
+       "loop close",
+       38912,
+       null
+      ],
+      [
+       "answer rewind",
+       39225,
+       1738
+      ],
+      [
+       "answer close",
+       141625,
+       0
+      ]
+     ]
+    },
+    {
+     "folder": "search/se3-fork-se2-own/fact",
+     "id": "popqa-4090925",
+     "sample": 0,
+     "fork": "popqa-4090925#0",
+     "right": false,
+     "turn_tokens": 151553,
+     "first_fire_replayed": {
+      "at": 149803,
+      "turn_offset": 147457,
+      "kind": "line_back",
+      "turn_start": 2346,
+      "rewind_finds": false,
+      "close_cut": false
+     },
+     "first_by_read": {
+      "line_back (any cadence)": 145408
+     },
+     "cover_share_max": 0.9246,
+     "shape_rounds_max": 1,
+     "guard_declines_in_turn": 0,
+     "whitespace_token_share": 0.154,
+     "line_end_tokens": 7781,
+     "closes_in_turn": 0,
+     "events": [
+      [
+       "loop close",
+       2344,
+       null
+      ],
+      [
+       "answer close",
+       153899,
+       0
+      ]
+     ]
+    }
+   ],
+   "whitespace_sub_shape": "1 answer, 1 q, 1 set (simpleqa-468#0: 0.395 of its turn tokens are whitespace-only, 95 % of its characters); popqa-4090925#0 is 0.154, a drifting reply",
+   "why_missed": "exact cycle (external_score.py:49-58) never; counting even unguarded (external_score.py:62-79) never, so --guard-progress is not the cause here (0 declines in the turn; the 25 in simpleqa-468#0's record fell in its thinking); shape rounds max 1 and 10 against --shape-cap 1024 (tir4b.py:1993, 3531-3553); Cover share max 0.925 and 0.823 against COVER_SHARE 0.97 (tir4b.py:3556, 1997-2004): PB-37's drifting shape; early cycle reads the thinking only (tir4b.py:2024); --turn-anchor cannot move anything, no </think> in either reply (tir4b.py:2076-2085); line_back (external_score.py:82-94, read via tir4b.py:2007-2018 every 4,096) is what fired, at turn 147,457 and 102,401. At the fire, loop_rewind finds no cycle, so rewind_answer returns False (tir4b.py:2817-2822) and close_answer cuts nothing (loop_start None, tir4b.py:2846-2851): the whole run stays in the kept tokens. simpleqa-468#0's first answer-turn loop (an exact one) was rewound once at turn ~313 (1,738 tokens cut); the resampled continuation drifted.",
+   "recommendation": "no existing read reaches it before line_back; the reach is 2 answers, 2 q, 2 sets, both wrong in both arms (no answer to win, tokens only: 254k turn tokens). Keep open under PB-37 (narrow coverage still counts, built from the case statement with a sourced constant, after B2); no build now."
+  },
+  "B2_guard_progress_in_the_answer_turn": {
+   "case": "in the reply turn the counting check (digits masked, 64 rounds) finds a cycle, and --guard-progress lets it go because at least 7/8 of the rounds differ unmasked (an exemption sourced in #307 for trial division in the thinking); the turn then runs until shape (1,024 rounds), Cover (a 32,768-token window) or line_back fires",
+   "answers": 33,
+   "questions": 30,
+   "sets": [
+    "se2-antiloop",
+    "se3-check",
+    "se3-final-half",
+    "se3-fork (SE2 tune side)",
+    "se3-fresh",
+    "se3-live (oracle, tune side)"
+   ],
+   "right": 2,
+   "wrong": 31,
+   "with_a_steered_atom": 7,
+   "unguarded_first_fire_turn_tokens": {
+    "median": 3072,
+    "max": 11264
+   },
+   "turn_tokens_after_the_unguarded_fire": 751141,
+   "turn_tokens_total": 880165,
+   "guarded_counting_fires_on_them": 0,
+   "cost_side": "over all 2,012 answers the unguarded counting check fires in the turn on these 33 only; 2 finished right (popqa-5910105#1 final half arm, popqa-1121512#0 fork fact arm), each after a shape or Cover close at ~35k turn tokens: whether a close at 2-4k keeps them right is for a live paired run",
+   "why_missed": "tir4b.py:1982 calls looping(window, self.arm.guard_progress) in both phases, and external_score.counting's progress branch (external_score.py:73-77) declines; the guard's own record counts it (tir4b.py:1988-1990, \"declined: --guard-progress, the rounds are new\")",
+   "recommendation": "extend existing (CM-00): read the counting check unguarded in the answer turn (the guard kept for the thinking, where its source is); no new read, constant, act or ruling. Gate: the replay over every stored answer of every module first (fires on answers that finished right, per module), then an arm paired against the anti-loop reference under the usual pass rule. Reach on the Search records: 33 answers, 30 q, 6 sets (31 wrong).",
+   "ids": [
+    {
+     "set": "se2-antiloop",
+     "folder": "bed4/fp-search-s2al-f01/antiloop",
+     "id": "popqa-1362345",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 5121,
+     "unguarded_first": 3072,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se2-antiloop",
+     "folder": "bed4/fp-search-s2al-f01/antiloop",
+     "id": "popqa-2985037",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 22617,
+     "unguarded_first": 3072,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se2-antiloop",
+     "folder": "bed4/fp-search-s2al-f02/antiloop",
+     "id": "popqa-6386523",
+     "sample": 0,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 9217,
+     "unguarded_first": 4096,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se2-antiloop",
+     "folder": "bed4/fp-search-s2al-f02/antiloop",
+     "id": "popqa-180737",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 37889,
+     "unguarded_first": 10240,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se2-antiloop",
+     "folder": "bed4/fp-search-s2al-f02/antiloop",
+     "id": "popqa-3591887",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 27649,
+     "unguarded_first": 3072,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se2-antiloop",
+     "folder": "bed4/fp-search-s2al-f03/antiloop",
+     "id": "popqa-4970217",
+     "sample": 0,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 3707,
+     "unguarded_first": 3072,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se2-antiloop",
+     "folder": "bed4/fp-search-s2al-f03/antiloop",
+     "id": "popqa-3952545",
+     "sample": 0,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 17081,
+     "unguarded_first": 8192,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se2-antiloop",
+     "folder": "bed4/fp-search-s2al-f04/antiloop",
+     "id": "popqa-5714127",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 44033,
+     "unguarded_first": 3072,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se2-antiloop",
+     "folder": "bed4/fp-search-s2al-f04/antiloop",
+     "id": "popqa-5913311",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 37728,
+     "unguarded_first": 2048,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se2-antiloop",
+     "folder": "bed4/fp-search-s2al-f05/antiloop",
+     "id": "popqa-391808",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 40237,
+     "unguarded_first": 9216,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se2-antiloop",
+     "folder": "bed4/fp-search-s2al-f05/antiloop",
+     "id": "simpleqa-1985",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 26411,
+     "unguarded_first": 2048,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se2-antiloop",
+     "folder": "bed4/fp-search-s2al-f07/antiloop",
+     "id": "popqa-2857589",
+     "sample": 0,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 36865,
+     "unguarded_first": 11264,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se2-antiloop",
+     "folder": "bed4/fp-search-s2al-f09/antiloop",
+     "id": "simpleqa-380",
+     "sample": 0,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 14712,
+     "unguarded_first": 4096,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se3-check",
+     "folder": "bed4/fp-se3chk-own-oracle/antiloop",
+     "id": "popqa-1046070",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 38913,
+     "unguarded_first": 4096,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se3-check",
+     "folder": "bed4/fp-se3chk-own-oracle/antiloop",
+     "id": "popqa-4970217",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 26933,
+     "unguarded_first": 2048,
+     "guarded_first": null,
+     "steer": true
+    },
+    {
+     "set": "se3-final-half",
+     "folder": "bed4/fp-se3fin-own-oracle/antiloop",
+     "id": "popqa-595960",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 30721,
+     "unguarded_first": 3072,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se3-final-half",
+     "folder": "bed4/fp-se3fin-own-oracle/antiloop",
+     "id": "popqa-5910105",
+     "sample": 1,
+     "fork": null,
+     "right": true,
+     "turn_tokens": 34817,
+     "unguarded_first": 2048,
+     "guarded_first": null,
+     "steer": true
+    },
+    {
+     "set": "se3-final-half",
+     "folder": "bed4/fp-se3fin-own-oracle/antiloop",
+     "id": "popqa-308035",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 2216,
+     "unguarded_first": 2048,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se3-final-half",
+     "folder": "bed4/fp-se3fin-own-ref/antiloop",
+     "id": "popqa-1594184",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 37889,
+     "unguarded_first": 6144,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se3-final-half",
+     "folder": "bed4/fp-se3fin-own-ref/antiloop",
+     "id": "popqa-2771809",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 4097,
+     "unguarded_first": 4096,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se3-final-half",
+     "folder": "bed4/fp-se3fin-own-ref/antiloop",
+     "id": "popqa-1249018",
+     "sample": 0,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 4097,
+     "unguarded_first": 2048,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se3-final-half",
+     "folder": "bed4/fp-se3fin-own-ref/antiloop",
+     "id": "popqa-3903443",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 32792,
+     "unguarded_first": 3072,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se3-final-half",
+     "folder": "bed4/fp-se3fin-own-ref/antiloop",
+     "id": "popqa-2945999",
+     "sample": 0,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 28715,
+     "unguarded_first": 4096,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se3-fresh",
+     "folder": "bed4/fp-se3fresh-own-oracle/antiloop",
+     "id": "popqa-309869",
+     "sample": 0,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 38913,
+     "unguarded_first": 4096,
+     "guarded_first": null,
+     "steer": true
+    },
+    {
+     "set": "se3-fresh",
+     "folder": "bed4/fp-se3fresh-own-oracle/antiloop",
+     "id": "popqa-4494383",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 41981,
+     "unguarded_first": 2048,
+     "guarded_first": null,
+     "steer": true
+    },
+    {
+     "set": "se3-fresh",
+     "folder": "bed4/fp-se3fresh-own-ref/antiloop",
+     "id": "popqa-1327434",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 28673,
+     "unguarded_first": 2048,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se3-fresh",
+     "folder": "bed4/fp-se3fresh-own-ref/antiloop",
+     "id": "popqa-3463617",
+     "sample": 1,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 34910,
+     "unguarded_first": 3072,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se3-live (oracle, tune side)",
+     "folder": "bed4/fp-se3live-own/antiloop",
+     "id": "popqa-6103684",
+     "sample": 0,
+     "fork": null,
+     "right": false,
+     "turn_tokens": 18433,
+     "unguarded_first": 2048,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se3-fork (SE2 tune side)",
+     "folder": "search/se3-fork-se2-own/fact",
+     "id": "popqa-3633767",
+     "sample": 1,
+     "fork": "popqa-3633767#0",
+     "right": false,
+     "turn_tokens": 34817,
+     "unguarded_first": 3072,
+     "guarded_first": null,
+     "steer": true
+    },
+    {
+     "set": "se3-fork (SE2 tune side)",
+     "folder": "search/se3-fork-se2-own/fact",
+     "id": "popqa-1121512",
+     "sample": 0,
+     "fork": "popqa-1121512#0",
+     "right": true,
+     "turn_tokens": 35841,
+     "unguarded_first": 4096,
+     "guarded_first": null,
+     "steer": true
+    },
+    {
+     "set": "se3-fork (SE2 tune side)",
+     "folder": "search/se3-fork-se2-own/fact",
+     "id": "popqa-4090925",
+     "sample": 3,
+     "fork": "popqa-4090925#1",
+     "right": false,
+     "turn_tokens": 14554,
+     "unguarded_first": 2048,
+     "guarded_first": null,
+     "steer": true
+    },
+    {
+     "set": "se3-fork (SE2 tune side)",
+     "folder": "search/se3-fork-se2-own/none",
+     "id": "popqa-3633767",
+     "sample": 2,
+     "fork": "popqa-3633767#1",
+     "right": false,
+     "turn_tokens": 36865,
+     "unguarded_first": 3072,
+     "guarded_first": null,
+     "steer": false
+    },
+    {
+     "set": "se3-fork (SE2 tune side)",
+     "folder": "search/se3-fork-se2-own/none",
+     "id": "popqa-1121512",
+     "sample": 1,
+     "fork": "popqa-1121512#0",
+     "right": false,
+     "turn_tokens": 30721,
+     "unguarded_first": 4096,
+     "guarded_first": null,
+     "steer": false
+    }
+   ]
+  },
+  "replay_vs_record": "first fire replayed at CHUNK cadence on the stored ids (turn_anchor_replay.Replayer, flag off) agrees with the recorded close within CHUNK on the long turns, except popqa-5526254#0 (se3-live): replay line_back at turn 12,289, the record closes at 36,865 (not read further)",
+  "long_turns": [
+   {
+    "folder": "bed4/fp-search-s2al-f01/antiloop",
+    "set": "se2-antiloop",
+    "id": "popqa-1362345",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 1665,
+    "turn_tokens": 5121,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      1663,
+      null
+     ],
+     [
+      "answer close",
+      6786,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 5762,
+     "turn_offset": 4097,
+     "kind": "line_back",
+     "turn_start": 1665,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "line_back (any cadence)": 2048,
+     "counting (guard off)": 3072
+    },
+    "guard_declines_in_turn": 1,
+    "line_end_tokens": 312,
+    "whitespace_token_share": 0.124,
+    "shape_rounds_max": 140,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-search-s2al-f01/antiloop",
+    "set": "se2-antiloop",
+    "id": "popqa-2985037",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 3074,
+    "turn_tokens": 22617,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      3072,
+      null
+     ],
+     [
+      "answer rewind",
+      3163,
+      936
+     ],
+     [
+      "answer close",
+      25691,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 25603,
+     "turn_offset": 22529,
+     "kind": "shape",
+     "turn_start": 3074,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 3072,
+     "shape": 22528
+    },
+    "guard_declines_in_turn": 19,
+    "line_end_tokens": 1077,
+    "whitespace_token_share": 0.095,
+    "shape_rounds_max": 1028,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-search-s2al-f02/antiloop",
+    "set": "se2-antiloop",
+    "id": "popqa-6386523",
+    "sample": 0,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 1373,
+    "turn_tokens": 9217,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      1371,
+      null
+     ],
+     [
+      "answer close",
+      10590,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 5470,
+     "turn_offset": 4097,
+     "kind": "line_back",
+     "turn_start": 1373,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "line_back (any cadence)": 2048,
+     "counting (guard off)": 4096
+    },
+    "guard_declines_in_turn": 5,
+    "line_end_tokens": 642,
+    "whitespace_token_share": 0.163,
+    "shape_rounds_max": 205,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-search-s2al-f02/antiloop",
+    "set": "se2-antiloop",
+    "id": "popqa-180737",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 873,
+    "turn_tokens": 37889,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      871,
+      null
+     ],
+     [
+      "answer close",
+      38762,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 38762,
+     "turn_offset": 37889,
+     "kind": "cover",
+     "turn_start": 873,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 10240,
+     "cover": 37888
+    },
+    "guard_declines_in_turn": 29,
+    "line_end_tokens": 2710,
+    "whitespace_token_share": 0.143,
+    "shape_rounds_max": 431,
+    "cover_share_max": 0.9807,
+    "cover_onset": 250,
+    "past_onset_plus_window": 4871
+   },
+   {
+    "folder": "bed4/fp-search-s2al-f02/antiloop",
+    "set": "se2-antiloop",
+    "id": "popqa-3591887",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 4720,
+    "turn_tokens": 27649,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      4718,
+      null
+     ],
+     [
+      "answer close",
+      32369,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 32369,
+     "turn_offset": 27649,
+     "kind": "shape",
+     "turn_start": 4720,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 3072,
+     "shape": 27648
+    },
+    "guard_declines_in_turn": 24,
+    "line_end_tokens": 16,
+    "whitespace_token_share": 0.039,
+    "shape_rounds_max": 1044,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-search-s2al-f03/antiloop",
+    "set": "se2-antiloop",
+    "id": "popqa-3952545",
+    "sample": 0,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 2996,
+    "turn_tokens": 17081,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      2994,
+      null
+     ],
+     [
+      "answer rewind",
+      20060,
+      345
+     ],
+     [
+      "answer rewind",
+      20060,
+      1024
+     ],
+     [
+      "answer close",
+      20077,
+      1007
+     ]
+    ],
+    "first_fire_replayed": null,
+    "first_by_read": {
+     "counting (guard off)": 8192
+    },
+    "guard_declines_in_turn": 9,
+    "line_end_tokens": 629,
+    "whitespace_token_share": 0.072,
+    "shape_rounds_max": 194,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-search-s2al-f04/antiloop",
+    "set": "se2-antiloop",
+    "id": "popqa-5714127",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 39938,
+    "turn_tokens": 44033,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      39936,
+      null
+     ],
+     [
+      "answer close",
+      83971,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 83971,
+     "turn_offset": 44033,
+     "kind": "cover",
+     "turn_start": 39938,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 3072,
+     "cover": 44032
+    },
+    "guard_declines_in_turn": 40,
+    "line_end_tokens": 3581,
+    "whitespace_token_share": 0.162,
+    "shape_rounds_max": 971,
+    "cover_share_max": 0.9768,
+    "cover_onset": 237,
+    "past_onset_plus_window": 11028
+   },
+   {
+    "folder": "bed4/fp-search-s2al-f04/antiloop",
+    "set": "se2-antiloop",
+    "id": "popqa-5913311",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 2878,
+    "turn_tokens": 37728,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      2876,
+      null
+     ],
+     [
+      "answer rewind",
+      5715,
+      1260
+     ],
+     [
+      "answer rewind",
+      5790,
+      949
+     ],
+     [
+      "answer close",
+      40606,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 40606,
+     "turn_offset": 37728,
+     "kind": "cover",
+     "turn_start": 2878,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 2048,
+     "cover": 37728
+    },
+    "guard_declines_in_turn": 6,
+    "line_end_tokens": 1458,
+    "whitespace_token_share": 0.08,
+    "shape_rounds_max": 88,
+    "cover_share_max": 0.9848,
+    "cover_onset": 11,
+    "past_onset_plus_window": 4949
+   },
+   {
+    "folder": "bed4/fp-search-s2al-f05/antiloop",
+    "set": "se2-antiloop",
+    "id": "popqa-391808",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 4098,
+    "turn_tokens": 40237,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      4096,
+      null
+     ],
+     [
+      "answer rewind",
+      4399,
+      1748
+     ],
+     [
+      "answer close",
+      44335,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 44335,
+     "turn_offset": 40237,
+     "kind": "cover",
+     "turn_start": 4098,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 9216,
+     "cover": 40237
+    },
+    "guard_declines_in_turn": 26,
+    "line_end_tokens": 1393,
+    "whitespace_token_share": 0.069,
+    "shape_rounds_max": 460,
+    "cover_share_max": 0.9988,
+    "cover_onset": 11,
+    "past_onset_plus_window": 7458
+   },
+   {
+    "folder": "bed4/fp-search-s2al-f05/antiloop",
+    "set": "se2-antiloop",
+    "id": "simpleqa-1985",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 2822,
+    "turn_tokens": 26411,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      2820,
+      null
+     ],
+     [
+      "answer rewind",
+      3127,
+      2768
+     ],
+     [
+      "answer rewind",
+      5681,
+      19974
+     ],
+     [
+      "answer close",
+      29233,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 29233,
+     "turn_offset": 26411,
+     "kind": "shape",
+     "turn_start": 2822,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 2048,
+     "shape": 26411
+    },
+    "guard_declines_in_turn": 25,
+    "line_end_tokens": 1057,
+    "whitespace_token_share": 0.12,
+    "shape_rounds_max": 1045,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-search-s2al-f07/antiloop",
+    "set": "se2-antiloop",
+    "id": "popqa-2857589",
+    "sample": 0,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 1118,
+    "turn_tokens": 36865,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      1116,
+      null
+     ],
+     [
+      "answer close",
+      37983,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 37983,
+     "turn_offset": 36865,
+     "kind": "cover",
+     "turn_start": 1118,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 11264,
+     "cover": 36864
+    },
+    "guard_declines_in_turn": 27,
+    "line_end_tokens": 755,
+    "whitespace_token_share": 0.021,
+    "shape_rounds_max": 372,
+    "cover_share_max": 0.9997,
+    "cover_onset": 11,
+    "past_onset_plus_window": 4086
+   },
+   {
+    "folder": "bed4/fp-search-s2al-f07/antiloop",
+    "set": "se2-antiloop",
+    "id": "popqa-4399293",
+    "sample": 0,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 2543,
+    "turn_tokens": 36865,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      2541,
+      null
+     ],
+     [
+      "answer close",
+      39408,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 39408,
+     "turn_offset": 36865,
+     "kind": "cover",
+     "turn_start": 2543,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "cover": 36864
+    },
+    "guard_declines_in_turn": 0,
+    "line_end_tokens": 1118,
+    "whitespace_token_share": 0.031,
+    "shape_rounds_max": 1,
+    "cover_share_max": 0.9908,
+    "cover_onset": 11,
+    "past_onset_plus_window": 4086
+   },
+   {
+    "folder": "bed4/fp-search-s2al-f08/antiloop",
+    "set": "se2-antiloop",
+    "id": "popqa-4915209",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 3009,
+    "turn_tokens": 4161,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      3007,
+      null
+     ],
+     [
+      "answer rewind",
+      3565,
+      1493
+     ],
+     [
+      "answer rewind",
+      4077,
+      2560
+     ],
+     [
+      "answer close",
+      7170,
+      5099
+     ]
+    ],
+    "first_fire_replayed": null,
+    "first_by_read": {},
+    "guard_declines_in_turn": 0,
+    "line_end_tokens": 289,
+    "whitespace_token_share": 0.106,
+    "shape_rounds_max": 1,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-search-s2al-f09/antiloop",
+    "set": "se2-antiloop",
+    "id": "simpleqa-380",
+    "sample": 0,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 2356,
+    "turn_tokens": 14712,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      2354,
+      null
+     ],
+     [
+      "answer rewind",
+      2731,
+      1674
+     ],
+     [
+      "answer rewind",
+      2732,
+      1023
+     ],
+     [
+      "answer close",
+      17068,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 6453,
+     "turn_offset": 4097,
+     "kind": "line_back",
+     "turn_start": 2356,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "line_back (any cadence)": 2048,
+     "counting (guard off)": 4096
+    },
+    "guard_declines_in_turn": 9,
+    "line_end_tokens": 549,
+    "whitespace_token_share": 0.074,
+    "shape_rounds_max": 268,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3chk-own-oracle/antiloop",
+    "set": "se3-check",
+    "id": "popqa-1046070",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 1733,
+    "turn_tokens": 38913,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      1731,
+      null
+     ],
+     [
+      "answer close",
+      40646,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 40646,
+     "turn_offset": 38913,
+     "kind": "cover",
+     "turn_start": 1733,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 4096,
+     "cover": 38912
+    },
+    "guard_declines_in_turn": 33,
+    "line_end_tokens": 736,
+    "whitespace_token_share": 0.076,
+    "shape_rounds_max": 726,
+    "cover_share_max": 0.9997,
+    "cover_onset": 11,
+    "past_onset_plus_window": 6134
+   },
+   {
+    "folder": "bed4/fp-se3chk-own-oracle/antiloop",
+    "set": "se3-check",
+    "id": "popqa-4970217",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": true,
+    "turn_start": 1950,
+    "turn_tokens": 26933,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      1948,
+      null
+     ],
+     [
+      "answer rewind",
+      2259,
+      1740
+     ],
+     [
+      "answer close",
+      28883,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 28575,
+     "turn_offset": 26625,
+     "kind": "shape",
+     "turn_start": 1950,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 2048,
+     "shape": 26624
+    },
+    "guard_declines_in_turn": 26,
+    "line_end_tokens": 2141,
+    "whitespace_token_share": 0.08,
+    "shape_rounds_max": 1064,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fin-own-oracle/antiloop",
+    "set": "se3-final-half",
+    "id": "popqa-595960",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 21506,
+    "turn_tokens": 30721,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      21504,
+      null
+     ],
+     [
+      "answer close",
+      52227,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 52227,
+     "turn_offset": 30721,
+     "kind": "shape",
+     "turn_start": 21506,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 3072,
+     "shape": 30720
+    },
+    "guard_declines_in_turn": 27,
+    "line_end_tokens": 1060,
+    "whitespace_token_share": 0.069,
+    "shape_rounds_max": 1053,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fin-own-oracle/antiloop",
+    "set": "se3-final-half",
+    "id": "popqa-5910105",
+    "sample": 1,
+    "fork": null,
+    "right": true,
+    "finish": "stop",
+    "steer": true,
+    "turn_start": 23624,
+    "turn_tokens": 34817,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      23622,
+      null
+     ],
+     [
+      "answer close",
+      58441,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 58441,
+     "turn_offset": 34817,
+     "kind": "shape",
+     "turn_start": 23624,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 2048,
+     "shape": 34816
+    },
+    "guard_declines_in_turn": 32,
+    "line_end_tokens": 1243,
+    "whitespace_token_share": 0.071,
+    "shape_rounds_max": 1050,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fin-own-oracle/antiloop",
+    "set": "se3-final-half",
+    "id": "popqa-3903443",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 8609,
+    "turn_tokens": 5481,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      8607,
+      null
+     ],
+     [
+      "answer rewind",
+      8804,
+      7998
+     ],
+     [
+      "answer rewind",
+      8722,
+      5202
+     ],
+     [
+      "answer close",
+      14090,
+      15112
+     ]
+    ],
+    "first_fire_replayed": null,
+    "first_by_read": {},
+    "guard_declines_in_turn": 0,
+    "line_end_tokens": 146,
+    "whitespace_token_share": 0.054,
+    "shape_rounds_max": 30,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fin-own-ref/antiloop",
+    "set": "se3-final-half",
+    "id": "popqa-5563720",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 1141,
+    "turn_tokens": 7718,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      1139,
+      null
+     ],
+     [
+      "answer rewind",
+      5113,
+      125
+     ],
+     [
+      "answer rewind",
+      8011,
+      174
+     ],
+     [
+      "answer close",
+      8859,
+      176
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 5238,
+     "turn_offset": 4097,
+     "kind": "line_back",
+     "turn_start": 1141,
+     "rewind_finds": true,
+     "close_cut": true
+    },
+    "first_by_read": {
+     "line_back (any cadence)": 1024,
+     "exact cycle": 7168
+    },
+    "guard_declines_in_turn": 0,
+    "line_end_tokens": 398,
+    "whitespace_token_share": 0.098,
+    "shape_rounds_max": 7,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fin-own-ref/antiloop",
+    "set": "se3-final-half",
+    "id": "popqa-1594184",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 23554,
+    "turn_tokens": 37889,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      23552,
+      null
+     ],
+     [
+      "answer close",
+      61443,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 61443,
+     "turn_offset": 37889,
+     "kind": "cover",
+     "turn_start": 23554,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 6144,
+     "cover": 37888
+    },
+    "guard_declines_in_turn": 33,
+    "line_end_tokens": 1474,
+    "whitespace_token_share": 0.039,
+    "shape_rounds_max": 487,
+    "cover_share_max": 1.0,
+    "cover_onset": 11,
+    "past_onset_plus_window": 5110
+   },
+   {
+    "folder": "bed4/fp-se3fin-own-ref/antiloop",
+    "set": "se3-final-half",
+    "id": "popqa-1120266",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 3668,
+    "turn_tokens": 4337,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      3666,
+      null
+     ],
+     [
+      "answer rewind",
+      4688,
+      1029
+     ],
+     [
+      "answer rewind",
+      4688,
+      1024
+     ],
+     [
+      "answer close",
+      8005,
+      4875
+     ]
+    ],
+    "first_fire_replayed": null,
+    "first_by_read": {},
+    "guard_declines_in_turn": 0,
+    "line_end_tokens": 218,
+    "whitespace_token_share": 0.053,
+    "shape_rounds_max": 1,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fin-own-ref/antiloop",
+    "set": "se3-final-half",
+    "id": "popqa-2771809",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 21506,
+    "turn_tokens": 4097,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      21504,
+      null
+     ],
+     [
+      "answer close",
+      25603,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 25603,
+     "turn_offset": 4097,
+     "kind": "line_back",
+     "turn_start": 21506,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "line_back (any cadence)": 2048,
+     "counting (guard off)": 4096
+    },
+    "guard_declines_in_turn": 2,
+    "line_end_tokens": 227,
+    "whitespace_token_share": 0.131,
+    "shape_rounds_max": 66,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fin-own-ref/antiloop",
+    "set": "se3-final-half",
+    "id": "popqa-1249018",
+    "sample": 0,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 1962,
+    "turn_tokens": 4097,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      1960,
+      null
+     ],
+     [
+      "answer close",
+      6059,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 6059,
+     "turn_offset": 4097,
+     "kind": "line_back",
+     "turn_start": 1962,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "line_back (any cadence)": 1024,
+     "counting (guard off)": 2048
+    },
+    "guard_declines_in_turn": 4,
+    "line_end_tokens": 320,
+    "whitespace_token_share": 0.118,
+    "shape_rounds_max": 154,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fin-own-ref/antiloop",
+    "set": "se3-final-half",
+    "id": "popqa-3903443",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 27650,
+    "turn_tokens": 32792,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      27648,
+      null
+     ],
+     [
+      "answer rewind",
+      27674,
+      1001
+     ],
+     [
+      "answer close",
+      60442,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 60419,
+     "turn_offset": 32769,
+     "kind": "shape",
+     "turn_start": 27650,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 3072,
+     "shape": 32768
+    },
+    "guard_declines_in_turn": 31,
+    "line_end_tokens": 1057,
+    "whitespace_token_share": 0.064,
+    "shape_rounds_max": 1054,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fin-own-ref/antiloop",
+    "set": "se3-final-half",
+    "id": "popqa-2945999",
+    "sample": 0,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 1878,
+    "turn_tokens": 28715,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      1876,
+      null
+     ],
+     [
+      "answer rewind",
+      1921,
+      982
+     ],
+     [
+      "answer close",
+      30593,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 30551,
+     "turn_offset": 28673,
+     "kind": "shape",
+     "turn_start": 1878,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 4096,
+     "shape": 28672
+    },
+    "guard_declines_in_turn": 25,
+    "line_end_tokens": 1107,
+    "whitespace_token_share": 0.077,
+    "shape_rounds_max": 1046,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fresh-own-oracle/antiloop",
+    "set": "se3-fresh",
+    "id": "popqa-309869",
+    "sample": 0,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": true,
+    "turn_start": 2055,
+    "turn_tokens": 38913,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      2053,
+      null
+     ],
+     [
+      "answer close",
+      40968,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 40968,
+     "turn_offset": 38913,
+     "kind": "cover",
+     "turn_start": 2055,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 4096,
+     "cover": 38912
+    },
+    "guard_declines_in_turn": 32,
+    "line_end_tokens": 1530,
+    "whitespace_token_share": 0.098,
+    "shape_rounds_max": 755,
+    "cover_share_max": 0.9966,
+    "cover_onset": 11,
+    "past_onset_plus_window": 6134
+   },
+   {
+    "folder": "bed4/fp-se3fresh-own-oracle/antiloop",
+    "set": "se3-fresh",
+    "id": "popqa-4494383",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": true,
+    "turn_start": 947,
+    "turn_tokens": 41981,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      945,
+      null
+     ],
+     [
+      "answer rewind",
+      29616,
+      1028
+     ],
+     [
+      "answer rewind",
+      29616,
+      1024
+     ],
+     [
+      "answer close",
+      42928,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 42928,
+     "turn_offset": 41981,
+     "kind": "cover",
+     "turn_start": 947,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 2048,
+     "cover": 41981
+    },
+    "guard_declines_in_turn": 37,
+    "line_end_tokens": 1406,
+    "whitespace_token_share": 0.1,
+    "shape_rounds_max": 950,
+    "cover_share_max": 0.9975,
+    "cover_onset": 11,
+    "past_onset_plus_window": 9202
+   },
+   {
+    "folder": "bed4/fp-se3fresh-own-oracle/antiloop",
+    "set": "se3-fresh",
+    "id": "simpleqa-468",
+    "sample": 0,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 38914,
+    "turn_tokens": 102711,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      38912,
+      null
+     ],
+     [
+      "answer rewind",
+      39225,
+      1738
+     ],
+     [
+      "answer close",
+      141625,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 141315,
+     "turn_offset": 102401,
+     "kind": "line_back",
+     "turn_start": 38914,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "line_back (any cadence)": 102400
+    },
+    "guard_declines_in_turn": 0,
+    "line_end_tokens": 3579,
+    "whitespace_token_share": 0.395,
+    "shape_rounds_max": 10,
+    "cover_share_max": 0.8225,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fresh-own-ref/antiloop",
+    "set": "se3-fresh",
+    "id": "popqa-1207133",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 2050,
+    "turn_tokens": 4122,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      2048,
+      null
+     ],
+     [
+      "answer rewind",
+      4078,
+      1045
+     ],
+     [
+      "answer rewind",
+      4078,
+      1024
+     ],
+     [
+      "answer close",
+      6172,
+      978
+     ]
+    ],
+    "first_fire_replayed": null,
+    "first_by_read": {},
+    "guard_declines_in_turn": 0,
+    "line_end_tokens": 216,
+    "whitespace_token_share": 0.056,
+    "shape_rounds_max": 1,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fresh-own-ref/antiloop",
+    "set": "se3-fresh",
+    "id": "popqa-2898329",
+    "sample": 0,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 1229,
+    "turn_tokens": 4097,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      1227,
+      null
+     ],
+     [
+      "answer close",
+      5326,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 5326,
+     "turn_offset": 4097,
+     "kind": "line_back",
+     "turn_start": 1229,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "line_back (any cadence)": 3072
+    },
+    "guard_declines_in_turn": 0,
+    "line_end_tokens": 188,
+    "whitespace_token_share": 0.093,
+    "shape_rounds_max": 1,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fresh-own-ref/antiloop",
+    "set": "se3-fresh",
+    "id": "popqa-1327434",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 19458,
+    "turn_tokens": 28673,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      19456,
+      null
+     ],
+     [
+      "answer close",
+      48131,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 48131,
+     "turn_offset": 28673,
+     "kind": "shape",
+     "turn_start": 19458,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 2048,
+     "shape": 28672
+    },
+    "guard_declines_in_turn": 25,
+    "line_end_tokens": 1063,
+    "whitespace_token_share": 0.074,
+    "shape_rounds_max": 1055,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fresh-own-ref/antiloop",
+    "set": "se3-fresh",
+    "id": "popqa-3463617",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 1880,
+    "turn_tokens": 34910,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      1878,
+      null
+     ],
+     [
+      "answer rewind",
+      1988,
+      1941
+     ],
+     [
+      "answer rewind",
+      1974,
+      4110
+     ],
+     [
+      "answer close",
+      36790,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 36790,
+     "turn_offset": 34910,
+     "kind": "shape",
+     "turn_start": 1880,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 3072,
+     "shape": 34910
+    },
+    "guard_declines_in_turn": 31,
+    "line_end_tokens": 1028,
+    "whitespace_token_share": 0.059,
+    "shape_rounds_max": 1025,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fresh-own-ref/antiloop",
+    "set": "se3-fresh",
+    "id": "popqa-5914872",
+    "sample": 1,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 37890,
+    "turn_tokens": 26519,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      37888,
+      null
+     ]
+    ],
+    "first_fire_replayed": null,
+    "first_by_read": {},
+    "guard_declines_in_turn": 0,
+    "line_end_tokens": 1020,
+    "whitespace_token_share": 0.077,
+    "shape_rounds_max": 1,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3fresh-own-ref/antiloop",
+    "set": "se3-fresh",
+    "id": "popqa-2950142",
+    "sample": 0,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 3141,
+    "turn_tokens": 35841,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      3139,
+      null
+     ],
+     [
+      "answer close",
+      38982,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 38982,
+     "turn_offset": 35841,
+     "kind": "cover",
+     "turn_start": 3141,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "cover": 35840
+    },
+    "guard_declines_in_turn": 0,
+    "line_end_tokens": 803,
+    "whitespace_token_share": 0.048,
+    "shape_rounds_max": 1,
+    "cover_share_max": 0.998,
+    "cover_onset": 11,
+    "past_onset_plus_window": 3062
+   },
+   {
+    "folder": "bed4/fp-se3live-own/antiloop",
+    "set": "se3-live (oracle, tune side)",
+    "id": "popqa-6103684",
+    "sample": 0,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 22530,
+    "turn_tokens": 18433,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      22528,
+      null
+     ],
+     [
+      "answer close",
+      40963,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 40963,
+     "turn_offset": 18433,
+     "kind": "shape",
+     "turn_start": 22530,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 2048,
+     "shape": 18432
+    },
+    "guard_declines_in_turn": 16,
+    "line_end_tokens": 1081,
+    "whitespace_token_share": 0.117,
+    "shape_rounds_max": 1069,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "bed4/fp-se3live-own/antiloop",
+    "set": "se3-live (oracle, tune side)",
+    "id": "popqa-5526254",
+    "sample": 0,
+    "fork": null,
+    "right": false,
+    "finish": "stop",
+    "steer": true,
+    "turn_start": 1825,
+    "turn_tokens": 36865,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      1823,
+      null
+     ],
+     [
+      "answer close",
+      38690,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 14114,
+     "turn_offset": 12289,
+     "kind": "line_back",
+     "turn_start": 1825,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "line_back (any cadence)": 9216,
+     "cover": 36864
+    },
+    "guard_declines_in_turn": 0,
+    "line_end_tokens": 2323,
+    "whitespace_token_share": 0.105,
+    "shape_rounds_max": 1,
+    "cover_share_max": 0.9862,
+    "cover_onset": 11,
+    "past_onset_plus_window": -20490
+   },
+   {
+    "folder": "search/se3-fork-se2-own/fact",
+    "set": "se3-fork (SE2 tune side)",
+    "id": "popqa-3633767",
+    "sample": 1,
+    "fork": "popqa-3633767#0",
+    "right": false,
+    "finish": "stop",
+    "steer": true,
+    "turn_start": 1328,
+    "turn_tokens": 34817,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      1326,
+      null
+     ],
+     [
+      "answer close",
+      36145,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 36145,
+     "turn_offset": 34817,
+     "kind": "shape",
+     "turn_start": 1328,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 3072,
+     "shape": 34816
+    },
+    "guard_declines_in_turn": 33,
+    "line_end_tokens": 1056,
+    "whitespace_token_share": 0.03,
+    "shape_rounds_max": 1048,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "search/se3-fork-se2-own/fact",
+    "set": "se3-fork (SE2 tune side)",
+    "id": "popqa-1121512",
+    "sample": 0,
+    "fork": "popqa-1121512#0",
+    "right": true,
+    "finish": "stop",
+    "steer": true,
+    "turn_start": 2857,
+    "turn_tokens": 35841,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      2855,
+      null
+     ],
+     [
+      "answer close",
+      38698,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 38698,
+     "turn_offset": 35841,
+     "kind": "cover",
+     "turn_start": 2857,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 4096,
+     "cover": 35840
+    },
+    "guard_declines_in_turn": 33,
+    "line_end_tokens": 999,
+    "whitespace_token_share": 0.028,
+    "shape_rounds_max": 968,
+    "cover_share_max": 0.9977,
+    "cover_onset": 11,
+    "past_onset_plus_window": 3062
+   },
+   {
+    "folder": "search/se3-fork-se2-own/fact",
+    "set": "se3-fork (SE2 tune side)",
+    "id": "popqa-4090925",
+    "sample": 0,
+    "fork": "popqa-4090925#0",
+    "right": false,
+    "finish": "stop",
+    "steer": true,
+    "turn_start": 2346,
+    "turn_tokens": 151553,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      2344,
+      null
+     ],
+     [
+      "answer close",
+      153899,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 149803,
+     "turn_offset": 147457,
+     "kind": "line_back",
+     "turn_start": 2346,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "line_back (any cadence)": 145408
+    },
+    "guard_declines_in_turn": 0,
+    "line_end_tokens": 7781,
+    "whitespace_token_share": 0.154,
+    "shape_rounds_max": 1,
+    "cover_share_max": 0.9246,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "search/se3-fork-se2-own/fact",
+    "set": "se3-fork (SE2 tune side)",
+    "id": "popqa-4090925",
+    "sample": 3,
+    "fork": "popqa-4090925#1",
+    "right": false,
+    "finish": "stop",
+    "steer": true,
+    "turn_start": 1235,
+    "turn_tokens": 14554,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      1233,
+      null
+     ],
+     [
+      "answer rewind",
+      1418,
+      842
+     ],
+     [
+      "answer rewind",
+      1392,
+      3098
+     ],
+     [
+      "answer close",
+      15789,
+      4035
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 15572,
+     "turn_offset": 14337,
+     "kind": "line_back",
+     "turn_start": 1235,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 2048,
+     "line_back (any cadence)": 14336
+    },
+    "guard_declines_in_turn": 11,
+    "line_end_tokens": 580,
+    "whitespace_token_share": 0.082,
+    "shape_rounds_max": 478,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "search/se3-fork-se2-own/fact",
+    "set": "se3-fork (SE2 tune side)",
+    "id": "popqa-4399293",
+    "sample": 0,
+    "fork": "popqa-4399293#0",
+    "right": true,
+    "finish": "stop",
+    "steer": true,
+    "turn_start": 1226,
+    "turn_tokens": 4653,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      1224,
+      null
+     ],
+     [
+      "answer rewind",
+      5687,
+      1684
+     ],
+     [
+      "answer rewind",
+      5713,
+      2022
+     ],
+     [
+      "answer close",
+      5879,
+      1882
+     ]
+    ],
+    "first_fire_replayed": null,
+    "first_by_read": {},
+    "guard_declines_in_turn": 0,
+    "line_end_tokens": 114,
+    "whitespace_token_share": 0.029,
+    "shape_rounds_max": 43,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "search/se3-fork-se2-own/none",
+    "set": "se3-fork (SE2 tune side)",
+    "id": "popqa-3633767",
+    "sample": 2,
+    "fork": "popqa-3633767#1",
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 21813,
+    "turn_tokens": 36865,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      21811,
+      null
+     ],
+     [
+      "answer close",
+      58678,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 58678,
+     "turn_offset": 36865,
+     "kind": "shape",
+     "turn_start": 21813,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "counting (guard off)": 3072,
+     "cover": 36864,
+     "shape": 36864
+    },
+    "guard_declines_in_turn": 35,
+    "line_end_tokens": 1054,
+    "whitespace_token_share": 0.057,
+    "shape_rounds_max": 1049,
+    "cover_share_max": 1.0,
+    "cover_onset": 11,
+    "past_onset_plus_window": 4086
+   },
+   {
+    "folder": "search/se3-fork-se2-own/none",
+    "set": "se3-fork (SE2 tune side)",
+    "id": "popqa-1121512",
+    "sample": 1,
+    "fork": "popqa-1121512#0",
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 1066,
+    "turn_tokens": 30721,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      1064,
+      null
+     ],
+     [
+      "answer close",
+      31787,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 5163,
+     "turn_offset": 4097,
+     "kind": "line_back",
+     "turn_start": 1066,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "line_back (any cadence)": 2048,
+     "counting (guard off)": 4096
+    },
+    "guard_declines_in_turn": 25,
+    "line_end_tokens": 1678,
+    "whitespace_token_share": 0.128,
+    "shape_rounds_max": 550,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   },
+   {
+    "folder": "search/se3-fork-se2-own/none",
+    "set": "se3-fork (SE2 tune side)",
+    "id": "popqa-1923189",
+    "sample": 2,
+    "fork": "popqa-1923189#1",
+    "right": false,
+    "finish": "stop",
+    "steer": false,
+    "turn_start": 2509,
+    "turn_tokens": 5473,
+    "closes_in_turn": 0,
+    "events": [
+     [
+      "loop close",
+      2507,
+      null
+     ],
+     [
+      "answer rewind",
+      3886,
+      1696
+     ],
+     [
+      "answer close",
+      7982,
+      0
+     ]
+    ],
+    "first_fire_replayed": {
+     "at": 7982,
+     "turn_offset": 5473,
+     "kind": "line_back",
+     "turn_start": 2509,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "first_by_read": {
+     "line_back (any cadence)": 5120
+    },
+    "guard_declines_in_turn": 0,
+    "line_end_tokens": 222,
+    "whitespace_token_share": 0.041,
+    "shape_rounds_max": 1,
+    "cover_share_max": 0.0,
+    "cover_onset": null,
+    "past_onset_plus_window": null
+   }
+  ]
+ }
+}
