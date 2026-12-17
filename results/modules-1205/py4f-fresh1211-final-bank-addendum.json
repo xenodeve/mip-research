@@ -1,0 +1,223 @@
+{
+ "id": "A10b",
+ "live": 4,
+ "live_rule_n": 5,
+ "plan": "modules master plan PY4f; read rules addendum A10 (results/modules-1205/py4f-fresh-read-rules.json addenda[9]) bank_stage.addendum_A10b: the bank addendum of fresh-1211's FINAL half, set fresh-1211-final (py4fal's confirmation; only the rows change)",
+ "status": "pinned: committed 2026-12-17 after stage 1 and the bank stage and before any fork answer of fresh-1211-final exists; this commit is the fork stage's runner (A10 commit_order (3), fork_stage.runner)",
+ "written": "2026-12-17, before any fork answer of fresh-1211-final exists: checked on the PC, no fork-* folder under C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211-final (names only); no fork job of this set has been submitted on LANTA (the stage waits for this commit; the LANTA side was not touched for this record)",
+ "by": "a subagent (Opus) for the master agent; CPU only, no engine, no GPU, no LANTA command; scripts/pc/py4f_bank_addendum.py --set fresh-1211-final (arming), scripts/pc/py4f_peak_headroom.py (KV), scripts/lanta/shard_bank.py (shards); ids hashed and counts, lengths and sha16s only read out (no question, program, gold, value, reply, verdict, log text or right count)",
+ "label": "as A10: the banks come from stage 1 = 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti; frozen run-62a2258), as the arm half's stage 1; the fork and read will be 4B NVFP4 W4A8 · llama.cpp+MIP (8fa1099, sm_80) · LANTA A100 (PC text to cut), MathBackend Fraction: A8's label, unchanged",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer; the arming test run from the frozen tree",
+ "tree": {
+  "path": "D:/mip-work-d/run-8e0d7d1",
+  "sha": "8e0d7d14c6bbb4ae8bd9fe7bc6d7c8aa1e19506d",
+  "check": "a detached git worktree of this repo (A10 bank_stage.tree_for_the_arming_test): git rev-parse HEAD = the sha and git status --porcelain empty, before and after the arming test (run with PYTHONDONTWRITEBYTECODE=1); py4f_bank_addendum.py checks that tools.igc.tir4b is imported from the tree; --model C:/Users/xenod/mip-work/q4b-hf"
+ },
+ "banks": {
+  "room": {
+   "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211-final/bank-room.jsonl",
+   "sha16": "2243b9b847961efe",
+   "forks": 102,
+   "questions": 64,
+   "pairs": 204,
+   "fork_keys_sha16": "05f3bf35b59bf78e"
+  },
+  "right": {
+   "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211-final/bank-right.jsonl",
+   "sha16": "210c37546fb54666",
+   "forks": 12,
+   "questions": 10,
+   "pairs": 24,
+   "fork_keys_sha16": "f8729e7894b62c5a"
+  }
+ },
+ "armed": {
+  "room": {
+   "armed": {
+    "forks": 40,
+    "questions": 30,
+    "pairs": 80,
+    "keys_sha16": "aa51d55c73df0fb2",
+    "pair_keys_sha16": "9a043243682d62db",
+    "category": {
+     "never touched by (a)": 2,
+     "reverted after a step back (box value steered)": 38
+    }
+   },
+   "not_armed": {
+    "forks": 62,
+    "questions": 44,
+    "pairs": 124,
+    "keys_sha16": "6e9a615fe8b252a9",
+    "pair_keys_sha16": "43ef1d58960baa7c",
+    "category": {
+     "never touched by (a)": 60,
+     "reverted after a step back (box value steered)": 2
+    },
+    "by_reason": {
+     "no value proved false": 60,
+     "box value holds a dict or a set": 2
+    }
+   },
+   "keys_sha16_note": "sha256 of the sorted fork keys 'id#sample' (the bank row's own sample) joined by a newline, first 16 hex; pair_keys_sha16 the same over the pair keys 'id#n', n = sample x 2 + k"
+  },
+  "right": {
+   "armed": {
+    "forks": 12,
+    "questions": 10,
+    "pairs": 24,
+    "keys_sha16": "f8729e7894b62c5a",
+    "pair_keys_sha16": "f3e2c83492202258",
+    "category": {
+     "reverted after a step back (box value steered) (stored answer ended right)": 12
+    }
+   },
+   "not_armed": {
+    "forks": 0,
+    "questions": 0,
+    "pairs": 0,
+    "keys_sha16": null,
+    "pair_keys_sha16": null,
+    "category": {},
+    "by_reason": {}
+   },
+   "keys_sha16_note": "sha256 of the sorted fork keys 'id#sample' (the bank row's own sample) joined by a newline, first 16 hex; pair_keys_sha16 the same over the pair keys 'id#n', n = sample x 2 + k"
+  }
+ },
+ "armed_note": "the partition at the fork start by CodeBanRead's arming test from the fork tree 8e0d7d1 (A10: taken at 8e0d7d1 directly; the arm half's A5b was taken at 5317b1b). Reported beside the pooled pass, never in its place (A5 rule a)",
+ "right_bank_fully_armed": true,
+ "right_bank_fully_armed_note": "every fork of the final right bank is armed (12 of 12; not_armed 0), so RIGHT=none in fork-fresh1211-final.sbatch rests on the same ground as the arm half's",
+ "kv": {
+  "record": "results/modules-1205/py4f-fresh1211-final-peak-headroom.json (py4f_peak_headroom.py on the final banks and the smoke2 records, as py4f-fresh1211-peak-headroom.json for the arm half)",
+  "record_sha16": "71632ba060c79d21",
+  "rule": "A7 live_rule: the largest n <= 6 whose n longest answers of the bank (prompt + prefix, each fork counted twice) plus n x 11,264 plus one idle slot ((n+1)th longest + 5,512) fit the 262,144 pool; np = live + 1; one invocation takes one --live, so every bank and shard runs at the room bank's value (A10 bank_stage.live)",
+  "headrooms_unchanged": {
+   "peak_growth": 11264,
+   "retained": 5512,
+   "same_as_arm_half": true
+  },
+  "room": {
+   "answers": 204,
+   "prompt_plus_prefix": {
+    "max": 30529,
+    "median": 14089.0,
+    "longest8": [
+     30529,
+     30529,
+     30042,
+     30042,
+     28144,
+     28144,
+     25794,
+     25794
+    ]
+   },
+   "n": 5,
+   "live_4_plus_one_idle_slot": {
+    "with_headroom": 199854,
+    "spare": 62290
+   },
+   "live_5_plus_one_idle_slot": {
+    "with_headroom": 239262,
+    "spare": 22882
+   },
+   "live_6_plus_one_idle_slot": {
+    "with_headroom": 276320,
+    "spare": -14176
+   }
+  },
+  "right": {
+   "answers": 24,
+   "prompt_plus_prefix": {
+    "max": 17892,
+    "median": 12140.5,
+    "longest8": [
+     17892,
+     17892,
+     16701,
+     16701,
+     13422,
+     13422,
+     13389,
+     13389
+    ]
+   },
+   "n": 6,
+   "live_4_plus_one_idle_slot": {
+    "with_headroom": 133176,
+    "spare": 128968
+   }
+  },
+  "value": "live = min(4, n) = min(4, 5) = 4, np 5: the arm half's batch makeup (np 5) is kept",
+  "cannot_bound": "as A5 / A7: an answer that loops fills the pool alone whatever the --live; read under rule d (sticky), not by sizing"
+ },
+ "shards": {
+  "rule": "scripts/lanta/fork_hours_refit.py's shard rule with the arm half's constants FROZEN (results/lanta/rehearsal-2026-12-16/hours-fresh1211-refit.json: 362.9 s, drag 7.19, live 4, half_wall_s 43,200): k = max(1, ceil(2 x lines x 362.9 x 7.19 / 4 / 43,200)), i.e. 1 shard up to 33 lines, 2 for 34-66, 3 for 67-99, 4 for 100-132",
+  "room": {
+   "lines": 102,
+   "dragged_high_s": 133072,
+   "k": 4,
+   "note": "102 lines give 4 shards (A10 expected about 73 forks and 3 shards from the arm half's rates; no number was promised): the rule, not the expectation, sets k",
+   "cut_by": "python scripts/lanta/shard_bank.py C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211-final/bank-room.jsonl 4 (2026-12-17, in the bank's folder; its printout D:/mip-work-d/shard-bank-room-fresh1211-final.json); the shards in name order are the bank byte for byte (checked by the tool and again here)",
+   "shards": [
+    {
+     "name": "bank-room-c00.jsonl",
+     "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211-final/bank-room-c00.jsonl",
+     "lines": 26,
+     "answers_per_arm": 52,
+     "questions": 17,
+     "sha16": "2cad053a2da16da5",
+     "fork_keys_sha16": "9ca55002a1000d68"
+    },
+    {
+     "name": "bank-room-c01.jsonl",
+     "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211-final/bank-room-c01.jsonl",
+     "lines": 26,
+     "answers_per_arm": 52,
+     "questions": 16,
+     "sha16": "b7710bf164cc8f98",
+     "fork_keys_sha16": "b58e3ea4f8d7a184"
+    },
+    {
+     "name": "bank-room-c02.jsonl",
+     "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211-final/bank-room-c02.jsonl",
+     "lines": 25,
+     "answers_per_arm": 50,
+     "questions": 16,
+     "sha16": "6d5f2ea11860c6cf",
+     "fork_keys_sha16": "46347d4fec699f0b"
+    },
+    {
+     "name": "bank-room-c03.jsonl",
+     "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211-final/bank-room-c03.jsonl",
+     "lines": 25,
+     "answers_per_arm": 50,
+     "questions": 17,
+     "sha16": "ab068d1ac15b3f3d",
+     "fork_keys_sha16": "a6602591b009598f"
+    }
+   ]
+  },
+  "right": {
+   "lines": 12,
+   "dragged_high_s": 15656,
+   "k": 1,
+   "note": "1 shard: not cut, run whole as bank-right (as the arm half's right bank; FRESH_BANKS=bank-right)",
+   "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211-final/bank-right.jsonl",
+   "sha16": "210c37546fb54666"
+  },
+  "jobs": "FRESH_BANKS, in order: bank-right first (alone), then bank-room-c00, bank-room-c01, bank-room-c02, bank-room-c03 (A10 fork_stage.order)"
+ },
+ "other_bank_stage_files": {
+  "bank-room.json": "52a457df950980fe",
+  "bank-right.json": "dba5fde458c204ba",
+  "outside.json": "e680df3365dd0d0c"
+ },
+ "box_cache": {
+  "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/box-fresh1211-final.json",
+  "sha16": "5e81050b8fdfb79c",
+  "note": "242 box records: 242 ok, 10 of them not armed (dict / set box value), as the master reported from the box stage; not re-read here"
+ },
+ "runner_change": "scripts/pc/py4f_fork.sh: one echo line after the A10b check, \"--live N = A10b's live (<path>, committed)\", so a dry or go shows the check passed; no other change",
+ "th": "A10b: บันทึกคลังของครึ่ง final ของ fresh-1211 (ชุด fresh-1211-final) เขียน 2026-12-17 หลัง stage 1 และขั้นคลัง และก่อนมีคำตอบ fork ใด ๆ (ตรวจบน PC: ไม่มีโฟลเดอร์ fork-* ใต้โฟลเดอร์ของชุด) คอมมิตนี้คือ runner ของขั้น fork. คลัง: room 102 fork (64 คำถาม, 204 คู่), right 12 fork (10 คำถาม, 24 คู่). แบ่ง armed / not armed ด้วยการทดสอบของ CodeBanRead จาก worktree จริงที่ 8e0d7d1 (D:/mip-work-d/run-8e0d7d1, สะอาด): room armed 40, not armed 62; right armed 12, not armed 0 (คลัง right armed ครบ ดังนั้น RIGHT=none ใน sbatch ยืนบนเหตุผลเดียวกับครึ่ง arm). KV: n ตาม live_rule ของ A7 บนคลัง final = 5, live = min(4, n) = 4 (np 5). shard ตามกฎของ fork_hours_refit ด้วยค่าคงที่ของครึ่ง arm ที่แช่แข็งไว้: room 102 บรรทัด ได้ 4 shard (bank-room-c00.jsonl 26 บรรทัด 2cad053a2da16da5, bank-room-c01.jsonl 26 บรรทัด b7710bf164cc8f98, bank-room-c02.jsonl 25 บรรทัด 6d5f2ea11860c6cf, bank-room-c03.jsonl 25 บรรทัด ab068d1ac15b3f3d), right 12 บรรทัด ได้ 1 (ไม่ตัด). ไม่มีข้อความคำถาม โปรแกรม gold ค่า คำตอบ หรือจำนวนข้อถูกถูกอ่านออกมา มีแต่จำนวนและ sha16"
+}

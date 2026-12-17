@@ -128,6 +128,7 @@ if [ $SETN = fresh-1211-final ]; then   # A10: --live equals A10b's `live`, comm
     python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); sys.exit(0 if d.get('live')==int(sys.argv[2]) else 1)" $A10B $LIVE_ARG \
       || { echo "--live $LIVE_ARG is not A10b's live ($A10B)"; exit 1; }
     git -C $REPO diff --quiet HEAD -- $A10B && [ -n "$(git -C $REPO ls-files $A10B)" ] || { echo "A10b ($A10B) is not committed in $REPO"; exit 1; }
+    echo "--live $LIVE_ARG = A10b's live ($A10B, committed)"
   elif [ $MODE = --go ]; then echo "no A10b ($A10B): fresh-1211-final's fork stage waits for the bank addendum (read rules addendum A10)"; exit 1
   else echo "no A10b yet ($A10B): --live $LIVE_ARG is unchecked here (a placeholder in a --dry; a --go refuses)"; fi
 fi
