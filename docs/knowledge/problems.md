@@ -895,6 +895,13 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Fix or status:** open, no mechanism; backlog row PY4f-rw of the [modules plan](../plans/2026-12-02-modules-master-plan.md), gate to be set. It did not stop PY4f: the headline counts a `length` runaway wrong, so the lead 26 vs 1 does not rest on it.
 - **How not to repeat it:** report runaway answers apart in every token total (here 497,006 of 628,388) and count a `length` answer wrong in the headline; read what the model writes between ban steps before proposing an act on it. Neighbours: CM-07 (an act repeated after the model rejects it), PB-37 (the reply that escapes the closers).
 
+### PB-52 A box value that is a dict or set is never armed by the ban, but read-ban's false_ended test has no such exemption
+- **Case:** `--code-ban` never arms an answer whose box value is a dict or a set (tir4b `_code_ban_build` exempts that type), while read-ban's `false_ended` test has no such exemption, so such answers land in `false_ended_no_ban_hit` although the ban could not have acted on them.
+- **Evidence (2026-12-17; 4B NVFP4 W4A8 · llama.cpp+MIP · LANTA A100 (PC text to cut); `fresh-1211` arm half, question 202, room bank `bank-room-c00`, both arms; [record](../../results/lanta/fresh1211-fork-2026-12-16/A5-LEFTOVERS.md), commit 6015642; ids and counts only):** `202#0` and `202#1`: 1 ask, armed false, why `not_asked`, 0 ban steps, finish `stop`.
+- **Cause:** the exemption lives in the ban's build step and the reading side does not know it.
+- **Fix or status:** a reach note for the ban, not a miss. Open: read-ban should list these answers apart (for example `not_armed_box_type`), not under `false_ended_no_ban_hit`.
+- **How not to repeat it:** an exemption in a mechanism's build step is mirrored in the reader that counts its misses, so a reach limit is not read as a miss. Neighbour: PB-51 (the ban's reach).
+
 ---
 
 ## ภาษาไทย
@@ -1678,3 +1685,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **สาเหตุ:** ยังไม่พบ ยังไม่ได้อ่านว่า model เขียนอะไรระหว่าง ban step ของคำตอบเหล่านี้ และทำไม ban จึงไม่เหลือทางออกให้มัน
 - **การแก้หรือสถานะ:** เปิดอยู่ ยังไม่มีกลไก แถว backlog PY4f-rw ใน[แผน module](../plans/2026-12-02-modules-master-plan.md) ต้องตั้ง gate ไม่ได้หยุด PY4f: ตัวเลขหลักนับ runaway แบบ `length` เป็นผิดอยู่แล้ว lead 26 เทียบ 1 จึงไม่ได้พึ่งมัน
 - **วิธีไม่ให้ซ้ำ:** รายงาน runaway แยกในทุกผลรวม token (ที่นี่ 497,006 จาก 628,388) และนับคำตอบ `length` เป็นผิดในตัวเลขหลัก อ่านว่า model เขียนอะไรระหว่าง ban step ก่อนเสนอ act กับมัน ที่ใกล้เคียง: CM-07 (act ที่ถูกซ้ำหลัง model ปฏิเสธ), PB-37 (reply ที่หลุด closer)
+
+### PB-52 ค่าใน box ที่เป็น dict หรือ set ไม่เคยถูก armed โดย ban แต่การทดสอบ false_ended ของ read-ban ไม่มีข้อยกเว้นนี้
+- **กรณี:** `--code-ban` ไม่ arm คำตอบที่ค่าใน box เป็น dict หรือ set (tir4b `_code_ban_build` ยกเว้นชนิดนี้) แต่การทดสอบ `false_ended` ของ read-ban ไม่มีข้อยกเว้น คำตอบแบบนี้จึงไปอยู่ใน `false_ended_no_ban_hit` ทั้งที่ ban ทำอะไรกับมันไม่ได้
+- **หลักฐาน (2026-12-17; 4B NVFP4 W4A8 · llama.cpp+MIP · LANTA A100 (PC text to cut); arm half ของ `fresh-1211` ข้อ 202 room bank `bank-room-c00` ทั้งสอง arm; [บันทึก](../../results/lanta/fresh1211-fork-2026-12-16/A5-LEFTOVERS.md), commit 6015642; id และจำนวนเท่านั้น):** `202#0` และ `202#1`: ask 1 ครั้ง armed false, why `not_asked`, ban step 0, finish `stop`
+- **สาเหตุ:** ข้อยกเว้นอยู่ที่ขั้น build ของ ban ส่วนฝั่งอ่านไม่รู้
+- **การแก้หรือสถานะ:** เป็นบันทึก reach ของ ban ไม่ใช่การพลาด เปิดอยู่: read-ban ควรแยกรายการคำตอบพวกนี้ (เช่น `not_armed_box_type`) ไม่ใช่ใส่ใน `false_ended_no_ban_hit`
+- **วิธีไม่ให้ซ้ำ:** ข้อยกเว้นในขั้น build ของกลไกต้องสะท้อนในตัวอ่านที่นับการพลาดของมัน เพื่อไม่ให้ขีดจำกัด reach ถูกอ่านเป็นการพลาด ที่ใกล้เคียง: PB-51 (reach ของ ban)

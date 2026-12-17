@@ -60,6 +60,8 @@ The c02 livelock watcher's printed line (seen by the master agent while reading 
 count for shard c02, over the 48 of 50 answers done at that moment. It is a count of the final half's arm in one shard: no value,
 no reply, no id beyond the shard. It is recorded here; the read's rules are fixed (A10) and no rule, row or config is chosen from it.
 
+2026-12-17: an A5-leftovers subagent listed the directories modules-cpu/py4f/fresh-1211/ and results/modules-1205/, which showed final-half file names (gen-final.jsonl, py4f-fresh1211-final-*.json); names only, no file opened, no content seen.
+
 ## What remains, in order
 
 1. c03 (6815945) and c02-r2 (6816993) run; -r3 for c02 only if -r2 dies (rule d).
