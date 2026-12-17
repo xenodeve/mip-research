@@ -28,8 +28,8 @@ Arm half's record: [`../fresh1211-fork-2026-12-16/README.md`](../fresh1211-fork-
 | 6815942 | bank-room-c00 (26 forks) | COMPLETED | 0:37:57 | 0 fails | not dead, 0 KV lines | 52 of 52 |
 | 6815943 | bank-room-c01 (26 forks) | COMPLETED | 0:24:55 | 0 fails | not dead, 0 KV lines | 52 of 52 |
 | 6815944 | bank-room-c02 (25 forks) | FAILED | 2:11:57 | (job stopped) | livelock stop, below | ref 50 of 50, arm 48 of 50 |
-| 6815945 | bank-room-c03 (25 forks) | PENDING | | | | |
-| 6816993 | `fork-bank-room-c02-r2` (py4fal's hit keys of c02 only) | PENDING | | | | |
+| 6815945 | bank-room-c03 (25 forks) | FAILED (exit 1, pass-check only) | 1:34:46 | 1 fail: KV lines 12 (broad grep) | dead.json: not dead; KV lines 4+4 (+4 purge), 0 context shift / truncated / exceeds; in flight at them at most 1 (the sticky length answer) | 50 of 50 per arm |
+| 6816993 | `fork-bank-room-c02-r2` (py4fal's hit keys of c02 only) | FAILED (exit 1, pass-check only) | 1:20:54 | 1 fail: KV lines 542 over the attempts (c02's 533 + r2's) | dead.json: not dead; r2's KV lines 2+2 (+2 purge), 0 context shift / truncated / exceeds; in flight at them at most 1 (the sticky length answer) | py4fal 3 of 3 (r2); 50 over 2 attempts per arm |
 
 A10's order: the bank-right job first, its pass-check and judge fields read before the room shards.
 
@@ -63,6 +63,20 @@ no reply, no id beyond the shard. It is recorded here; the read's rules are fixe
 2026-12-17: an A5-leftovers subagent listed the directories modules-cpu/py4f/fresh-1211/ and results/modules-1205/, which showed final-half file names (gen-final.jsonl, py4f-fresh1211-final-*.json); names only, no file opened, no content seen.
 2026-12-17: the fresh-1217 driver subagent ran `ls .../modules-cpu/py4f/ | grep -i 1217`, which read the parent folder's entry names (fresh-1211-final among them); nothing printed, nothing opened.
 2026-12-17: a plan-editing subagent (TL4-TL6 room, SE5 readiness) ran `ls results/*/ | grep -i "se3\|se5\|bank"`, which scanned every results folder's entry names (results/lanta/ and results/modules-1205/ among them) and printed one final-half file name (`py4f-fresh1211-final-bank-addendum.json`); names only, no file opened, no content seen.
+
+## Why c03 and c02-r2 show FAILED (read 2026-12-17 ~23:20, master agent; Slurm states, pass-check lines and dead.json fields only)
+
+Both jobs ran the fork to `py4f_fork.sh exit 0`; the batch script's exit 1 is pass-check's. Every pass-check line passed (driver END,
+both arms exit 0, records complete, READER-PENDING, read-ban exit 0, no server left) except one: `KV error lines`, which greps
+`purging slot|failed to find|no space|kv cache full` and fails on any hit. That grep predates the rule that decides a dead attempt
+for this set: A5 corrected_2 (carried by A7 and A10) classes the KV retry pair as dead lines that kill an attempt only through an
+answer they hit (a line with only the sticky runaway in flight leaves the attempt alive), decided by `scripts/pc/py4f_dead.py`
+(dead.json). dead.json for both: `dead: false`, `why` empty, `hit` empty in both arms, `in_flight_at_dead_max_placed` 0 (ref) and 1
+(arm: the sticky answer, finish `length`); 0 'context shift', 'truncated = 1' or 'exceeds the available context' lines. So by the
+rule both attempts are alive and no -r3 is due; the job state FAILED is pass-check's stricter grep, recorded here, not the rule's verdict.
+
+Exposure: reading dead.json's `sticky` field printed the two arm keys whose answer finished `length` (c03 one key, c02-r2 one key);
+a `length` finish scores wrong by A10's rule d, so this shows two arm answers wrong by finish kind. No value, reply or right count.
 
 ## What remains, in order
 
