@@ -195,11 +195,13 @@ sha16s before writing the keys: armed `aa51d55c73df0fb2` / pairs `9a043243682d62
 | partition | pairs (q) | rule, length wrong: ref right / py4fal right; only py4fal / only ref (q), p | reader, length wrong: only py4fal / only ref (q), p | corrected only py4fal / only ref |
 |---|---|---|---|---|
 | armed | 80 (30) | 0 / 27; 27 / 0 (16 q), 7.5e-09 | 23 / 0 (15 q), 1.2e-07 | 20 / 0 |
-| not armed | 124 (44) | 4 / 4; 0 / 0 | 0 / 0 | 0 / 0 |
+| not armed | 124 (44) | 4 / 4 (right in both); only-one-arm 0 / 0 | 0 / 0 | 0 / 0 |
 
 The reader's per-arm totals per partition are not given (they need the answers right in both arms, which read-ban's lists do not
 hold, and verdicts are not opened). py4fal answers with a ban step: 78 of the 80 armed (not: `py4fgen-214#2`, `-214#3`), 1 of the 124
-not armed (`py4fgen-61#2`, 3 ban steps, finish stop, rule wrong: armed later in its reply, not at the fork start).
+not armed (`py4fgen-61#2`, 3 ban steps, finish stop, rule wrong). Its ban trace (fields `k`, `armed`, `why` only) shows the live
+arm armed on 9,983 + 68 + 5 + 3 of its 10,062 asks (`why` off / no_token / no_slot / ban) and not asked on 3, while A10b's test on the
+bank row says not armed (no value proved false); why the two differ is not read. The arm half had 0 of 82 such answers: new here.
 
 **Every touch (room bank, py4fal; read-ban `audit`, split by answers that ended right and wrong by the plain rule, so the 33 right
 include the two `length` runaways the headline counts wrong):**
@@ -236,8 +238,8 @@ in the answers that part at a ban step and in the two runaways; what the model w
 (misread)" none, "more than ROUTE_RETURNS (2) returns" none, on both banks.
 
 **Per cell (family / nesting / size, joined by id from the final half's rows file `gen-final.jsonl`; room bank; right = rule right
-and finish stop, length = finish `length`, wrong whatever the rule says).** The reader per cell is not given: read-ban's lists do not
-fix each arm's reader-right set when answers are right in both arms (4 here).
+and finish stop, length = finish `length`, wrong whatever the rule says).** The reader per cell is not given by the printer: read-ban's
+lists alone do not fix each arm's reader-right set when answers are right in both arms (4 here).
 
 | cell | answers (q) | ref right / wrong | py4fal right / wrong / length |
 |---|---|---|---|
@@ -265,13 +267,15 @@ fix each arm's reader-right set when answers are right in both arms (4 here).
 | strings/n3/medium | 10 (4) | 0 / 10 | 0 / 10 / 0 |
 | strings/n3/small | 6 (2) | 0 / 6 | 0 / 6 / 0 |
 
-**`ban_trace_watch.py --check` (A8 `read_beside.watch_and_kv`), over the 11 ban traces copied back (`fork-*/*/ban-trace.jsonl`,
-both arms, every attempt; counts and times only):** it fires on one folder only, c02's dead attempt (job 6815944): py4fal
-`py4fgen-373#2` and `py4fgen-373#3`, the mean of the last 1,024 asks 934.8 and 932.7 ms (median 30.4 ms both), held past 100 ms for
-2,656.2 and 2,595.3 s (the rule: 900 s). Every other folder, c02-r2 included, gives no stop (c02-r2 alone: no stop). These are two of
-c02's three `hit` keys, rerun in -r2 under rule d (where `py4fgen-373#3` finished `length`, sticky). A finding beside, as A8 asks it
-read: the slow mode (PB-46 (i)) held on c02's dead attempt, the attempt the livelock watcher stopped; the read's pairs take those keys
-from -r2, so no answer in the counts comes from the slow attempt.
+**`ban_trace_watch.py --check` (A8 `read_beside.watch_and_kv`: "a read; expected not to fire; a fire is a finding"), over the 11
+ban traces copied back (`fork-*/*/ban-trace.jsonl`, both arms, every attempt; counts and times only): it fires (exit 1, STOP), on
+one folder only, c02's dead attempt (job 6815944): py4fal `py4fgen-373#2` and `py4fgen-373#3`, the mean of the last 1,024 asks'
+`dt_ms` 934.8 and 932.7 ms (median 30.4 ms both), held past 100 ms for 2,656.2 and 2,595.3 s (the rule: 900 s). Every other folder,
+c02-r2 included, gives no stop. **The finding, split as the watcher's docstring asks:** the two answers' own service time per ask
+(`whole_ms`, mean of the same 1,024 asks) is 2.2 ms each and `nf` stays at most 7, so the 934 ms is time between asks, not the ban's
+work; it falls in c02's 2,700 s KV-full stall on which the livelock watcher stopped the job (533 `kv retry` lines). What held the pool
+is not read. These are two of c02's three `hit` keys, rerun in -r2 under rule d (where `py4fgen-373#3` finished `length`, sticky);
+in the pairs those two keys come from -r2, while the other 47 py4fal records of c02's first attempt stand under rule d.
 
 **The unit suite on the runner commit `23aad3a`** is cited from the session handoff note ("Suite 23aad3a OK 2946"); no log of it was
 found by name under `D:/Github/mip-research` or `C:/Users/xenod/mip-work` (`*23aad3a*`), so it rests on the note only.
