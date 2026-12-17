@@ -84,6 +84,21 @@ The same turn ran grep / regex over committed files in `results/` (this README, 
 `results/modules-1205/py4f-fresh-read-rules.json` for KV and pass-check text) before reading the rules JSON by key; rule texts and
 arm-half job lines only, no final-half value seen. From here the rules are read by JSON key.
 
+## Copy-back (2026-12-17 ~23:40-23:55)
+
+`scripts/lanta/pack-back.sh` on LANTA: the whole run folder `py4f-fresh-1211-final` (every chain: right, c00, c01, c02, c02-r2, c03),
+12 parts, 576,419,840 bytes, whole sha256 `6bf765572dad0806...`; fetched part by part through the helper, each part's sha256 equal to
+the manifest's; `scripts/lanta/unpack-back.sh` into `D:/mip-back/f1211final-py4fal` (whole stream sha = the manifest's). Ledger rows of
+6815945 and 6816993 completed (0 SHr; `sbalance` 108.00 before and after). The PC tree for the finish is
+`C:/Users/xenod/mip-work/run-8e0d7d1` (an exported tree, no .git): answer_check.py, py4d_fork.py, py4f_dead.py and finish-on-pc.sh
+equal 8e0d7d1's with CR stripped, and every file of 8e0d7d1's `tools/` and `scripts/pc/` present there matched. The finish files are
+unchanged on main since 23aad3a (`git diff --stat 23aad3a..HEAD` empty).
+
+Exposure: while the fetch ran, a second helper call (the ledger read) received part-000's base64 instead of its own output (the helper
+has one shell); the tool kept it in a local tool-output file, of which the first 2 KB were shown (tar header bytes: folder name, owner
+fields; no record content). The file was deleted after a `grep -rl` of its name over the repo (which scanned `results/`, final-half
+files included, and printed nothing). Since then no other helper call runs while a fetch runs.
+
 ## What remains, in order
 
 1. c03 (6815945) and c02-r2 (6816993) run; -r3 for c02 only if -r2 dies (rule d).
