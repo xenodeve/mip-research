@@ -449,14 +449,14 @@ cause. "Not shown" means no lead beyond noise; it is not a measured harm.
 - **Transfers:** detect the moment from the probabilities, step back before the value, steer at that slot.
 - **The form of what is steered (SE5, 2026-12-18; a development look on read rows, a pass would only have picked a form):** the fact
   line stays the form. Against `fact_line` rerun in the same round, on SE3's tune-side own-article fork bank with oracle facts,
-  neither larger form passed and both stopped: `passage` (the article's paragraph, 104 pairs / 36 q) rule 16 vs 17, p 0.636, reader
+  no form passes: `passage` (the article's paragraph, 104 pairs / 36 q) rule 16 vs 17, p 0.636, reader
   16 vs 11, p 0.221; `subject_relation` (the article's sentences naming the subject, BM25 top 5; 76 pairs / 26 q) rule 8 vs 5,
-  p 0.291, reader 9 vs 3, p 0.073; right -> wrong by the steer on `passage` popqa-5913311#0/1 and simpleqa-1258#0/1 and on
-  `subject_relation` popqa-1787935#1/0 (words of the extract absent from the fact line standing in the wrong reply); no wrong atom
+  p 0.291, reader 9 vs 3, p 0.073; no wrong atom. The right -> wrong-by-steer stop was first read from the reader's word-level lead
+  and withdrawn on a value-level recheck (no stop shown; ERRATA MR-80, PB-55)
   (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, RTX 5060 Ti, client tree `c6d38fe`;
   [`se5-read-se5.json`](../../results/modules-1205/se5-read-se5.json),
-  [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json)). A reading: more text beside the fact gives the
-  model more to commit to (PB-25); on `passage` the per-pair splits are mostly path noise (PB-48).
+  [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json)). The larger forms bring no gain to weigh against
+  the fact line's shorter text; on `passage` the per-pair splits are mostly path noise (PB-48).
 
 ### IV-S2 SE3 (b): the call opened (comparison arm)
 - **What:** the call's opening tokens alone, the model writes the query, the passage as the tool's plain reply. A labelled comparison
@@ -902,14 +902,14 @@ cut + put: ตัดข้อความแล้วใส่การปิด
   ตอบด้วย alias นั้น 0 ข้อ (alias ปรากฏที่ใดที่หนึ่งในคำตอบ 19 ข้อ)
 - **ใช้ต่อ:** จับจังหวะจากความน่าจะเป็น step back ไปก่อนค่า แล้ว steer ตรงตำแหน่งนั้น
 - **รูปของสิ่งที่ steer (SE5, 2026-12-18; development look บนแถวที่อ่านแล้ว การผ่านจะแค่เลือกรูปแบบ):** บรรทัดข้อเท็จจริงยังเป็นรูปที่ใช้
-  เทียบกับ `fact_line` ที่รันใหม่ในรอบเดียวกัน บน fork bank ชั้นบทความของ subject เองฝั่ง tune ของ SE3 ด้วย oracle fact รูปที่ใหญ่กว่าไม่ผ่านทั้งสองรูปและหยุดทั้งคู่:
+  เทียบกับ `fact_line` ที่รันใหม่ในรอบเดียวกัน บน fork bank ชั้นบทความของ subject เองฝั่ง tune ของ SE3 ด้วย oracle fact ไม่มีรูปไหนผ่าน:
   `passage` (ย่อหน้าของบทความ 104 คู่ / 36 ข้อ) rule 16 ต่อ 17 p 0.636, reader 16 ต่อ 11 p 0.221; `subject_relation` (ประโยคในบทความที่ตั้งชื่อ subject
-  BM25 top 5; 76 คู่ / 26 ข้อ) rule 8 ต่อ 5 p 0.291, reader 9 ต่อ 3 p 0.073; ถูกกลายเป็นผิดเพราะ steer ใน `passage` popqa-5913311#0/1 และ simpleqa-1258#0/1
-  และใน `subject_relation` popqa-1787935#1/0 (คำในส่วนที่สกัดที่ไม่อยู่ในบรรทัดข้อเท็จจริงปรากฏในคำตอบที่ผิด); ไม่มี atom ผิด
+  BM25 top 5; 76 คู่ / 26 ข้อ) rule 8 ต่อ 5 p 0.291, reader 9 ต่อ 3 p 0.073; ไม่มี atom ผิด การหยุดแบบถูกกลายเป็นผิดเพราะ steer อ่านครั้งแรกจากตัวนำระดับคำ
+  ของตัวอ่าน และถูกถอนเมื่อตรวจซ้ำระดับค่า (ไม่พบการหยุด; ERRATA MR-80, PB-55)
   (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, RTX 5060 Ti, client tree `c6d38fe`;
   [`se5-read-se5.json`](../../results/modules-1205/se5-read-se5.json),
-  [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json)) การอ่าน: ข้อความข้างข้อเท็จจริงที่มากขึ้นให้ model มีสิ่งให้ยึดมากขึ้น
-  (PB-25); บน `passage` การแยกรายคู่เป็น path noise เป็นส่วนใหญ่ (PB-48)
+  [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json)) รูปที่ใหญ่กว่าไม่ได้ให้ผลดีที่จะชั่งกับข้อความที่สั้นกว่าของบรรทัดข้อเท็จจริง;
+  บน `passage` การแยกรายคู่เป็น path noise เป็นส่วนใหญ่ (PB-48)
 
 ### IV-S2 SE3 (b): เปิด call (comparison arm)
 - **ทำอะไร:** token เปิด call อย่างเดียว model เขียน query เอง passage กลับมาเป็น reply ธรรมดาของ tool เป็น comparison arm ที่มีป้าย (คำตัดสิน 12)

@@ -245,11 +245,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   ones apart.
 - **Measured on the extract's form (SE5, 2026-12-18; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`;
   [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json)):** with every extract holding a gold alias
-  (`passage` 104 / 104, `subject_relation` 76 / 76; no wrong atom), the two forms that steer more text than the fact line still
-  stopped: in 3 pairs right under `fact_line` and wrong under the form (`passage` popqa-5913311#0/1, simpleqa-1258#0/1;
-  `subject_relation` popqa-1787935#1/0), words of the form's extract that are not in the fact line stand in the form's reply. A
-  reading, on 3 pairs of a development look: the smallest unit holds even when the larger extract also holds the gold; the fact line
-  stays SE3's form (IV-S1).
+  (`passage` 104 / 104, `subject_relation` 76 / 76; no wrong atom), neither form that steers more text than the fact line passed.
+  A right -> wrong caused by the larger extract was first read on 3 pairs from a word-level lead and withdrawn on a value-level
+  recheck (no stop shown; ERRATA MR-80, PB-55), so this round shows no harm from the larger extract, only no gain; the fact line stays
+  SE3's form (IV-S1).
 
 ### PB-26 Built before the room was counted
 - **Case:** a mechanism built before the first pass shows where the model falls short at its point.
@@ -882,7 +881,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   program and checks the version it got against the one wanted, not only which backend exists (CM-12). A per-box limit is applied
   inside the box's own namespace: an rlimit set on the wall's launcher is the launcher's, counted against everything its user runs.
 
-### PB-50 A retrieved steer marked and queued but not applied ("no plan in time"): 3 of 49 on LANTA, 55 of 55 applied on the PC
+### PB-50 A retrieved steer marked and queued but not applied ("no plan in time"): 3 of 49 on LANTA; on the PC 55 of 55 applied on SE3's check side, 1 per form not applied in SE5's fork round
 - **Case:** a stream detector marks a moment and queues a steer (here SE3 (a): a step back before the guessed name and a retrieved fact
   steered in the model's voice), and the event is recorded with `applied` False and the reason `no plan in time`: the steer did not
   act and the answer went on as the model's own. It is not PB-47 (reason `no plan: the service made none`: a plan never made). The
@@ -896,6 +895,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   atoms); 46 were applied and **3 were not (`no plan in time`), all three rule-wrong**. The PC applied 55 of 55
   ([`se3-check-oracle.json`](../../results/modules-1201/se3-check-oracle.json); 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER).
   The 3 of 49 here and the 3 of 49 of Q11 (the PC's fresh-1211 stage-1 code outputs, PB-47) are different sets.
+  **On the PC too (2026-12-18, SE5's fork round; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`;
+  [`se5-read-se5.json`](../../results/modules-1205/se5-read-se5.json) `stop_wrong_atom.not_applied`):** one `no plan in time` per
+  form: `passage` 103 of 104 applied (popqa-6205548#1/1 not), `subject_relation` 75 of 76 (popqa-1693517#1/1 not); `fact_line`'s
+  reference side applied 104 of 104 and 76 of 76 on those pairs. So the PC is not free of it; both answers stayed in their pairs.
 - **Cause:** NOT FOUND; the timing is open. The event says the plan was late, not why. Not read: the time from each ask to its plan for the
   three answers. Candidates, not tested: the service lagging the shim under the job's load, LANTA's CPU or Python being slower than the
   PC's, the shim's 50 ms wait (PB-13) being short for a step that runs there at this speed. Nothing read says the fault is LANTA's, the
@@ -935,8 +938,16 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Case:** the API reader (`tools/igc/answer_check.py`) is run over a round's finished records and the read joins its verdicts to the pairs; one finished record gets no verdict entry, and the read reports the reader complete while it counts that answer under the form's "no verdict, counted wrong".
 - **Evidence (2026-12-18; SE5 round, tag `se5`; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`; [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json), `reader_fix`; ids and counts only):** `passage` popqa-1121512#1, sample 1: a finished record (3,921 characters, `</think>` present) with no verdict after the first `answer_check` pass. The master agent's read of that first pass showed `reader_complete` true beside the record listed in `form_no_verdict_counted_wrong`. `answer_check` was rerun on the PC (it reuses `verdicts.json`) and gave it one (104 verdicts); the read rerun moved `passage`'s reader from 15 vs 11 (lead 4, p 0.279) to 16 vs 11 (lead 5, p 0.221), with `form_no_verdict_counted_wrong` empty ([`se5-read-se5.json`](../../results/modules-1205/se5-read-se5.json)). The verdict did not change the outcome (no pass either way).
 - **Cause:** NOT FOUND. Why the first pass left that record out is not read; by what it showed, the read's completeness flag did not cover form-side answers left without a verdict (inferred from the two fields side by side, the code not read here).
-- **Fix or status:** the gap filled by a rerun of `answer_check` and the read rerun; the flag itself is open.
+- **What the code says (`tools/igc/answer_check.py`, read 2026-12-18, nothing run):** the script has no exit code of its own. Exit 1 comes from Python itself: either `SystemExit` with a message when the env file lacks `ANSWER_CHECK_BASE_URL`, `_API_KEY` or `_MODEL` (raised before any reading, so it cannot be the rerun that filled the verdict), or an uncaught exception. Verdicts are written to `verdicts.json` one by one as they arrive (`read_all`), before `records.json` is read again, `triage.json` written and the non-agreed rows printed; so an exception in that last part (a record file met half written, a row the triage cannot take, a print the console's encoding cannot take) ends with exit 1 while the verdicts it got stay saved. Which one ended the rerun is not read here (its log not opened). The code also shows a candidate for the first pass's gap: `read_one` gives up after 4 tries on a network or parse error or an unparsed reply, prints only the id and the error type, and returns no verdict, and the run still ends 0; a rerun asks again for every key `verdicts.json` lacks.
+- **Fix or status:** the gap filled by a rerun of `answer_check` (it exited 1, and the missing verdict was saved, as the code above allows) and the read rerun; the flag itself is open.
 - **How not to repeat it:** before a read is believed, compare the count of verdicts with the count of finished records on each side, and treat any answer in a "no verdict" list as an incomplete reader whatever the completeness flag says; rerun the reader before the read, so a finished answer is never counted wrong for want of a verdict. Neighbours: PB-19 (a scorer that reads otherwise than meant), PB-44 (a finished answer with no record).
+
+### PB-55 A word-overlap lead taken as a stop verdict without its base rate
+- **Case:** a stop rule asks whether a right answer turned wrong because of what was steered (the wrong value stands in the steered text and not in the reference's). A cheap proxy marks pairs where some word of the reply also stands in the arm's steered text and not in the reference's; the pairs it marks are written as stops, though the proxy was never measured on the pairs that did not turn wrong.
+- **Evidence (2026-12-18; SE5 round, tag `se5`; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`; [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json) `stop_right_to_wrong_by_steer`; counts and ids only):** the word-level lead (`se5_fork_read.narrow`, whose docstring calls it "a lead for the read of the wide list, not a verdict") named 3 `passage` pairs and 1 `subject_relation` pair; 3 were written as stops (`passage` popqa-5913311#0/1, simpleqa-1258#0/1; `subject_relation` popqa-1787935#1/0) and recorded so in commits ab11a42 and 299e589. The recheck (`recheck_2026_12_18`) measured the lead's base rate on the pairs whose extracts differ, by the reader: `passage` right -> wrong 2 / 9, wrong -> right 5 / 12, both right 11 / 16, both wrong 11 / 42; `subject_relation` 1 / 2, 1 / 7, 3 / 7, 6 / 38, so it fires at least as often where the form did not hurt. At value level (the reply's committed answer words, less the question's and the gold's), the words only in the form's extract were 2 of 26, 2 of 31, 6 of 10 and 2 of 10, `all_in_form_value` false on all four: no committed answer stands in the extract. The stops were withdrawn; both forms `no_pass` (ERRATA MR-80).
+- **Cause:** the proxy's own docstring said it was a lead; the first read used its marks as the verdict and did not count how often it fires on pairs that did not turn wrong.
+- **Fix or status:** withdrawn in the docs (plan SE5 row and Next up item 4, IV-S1, PB-25, INDEX and benchmarks `[^se5]`); SE5 closes as `no_pass` with `fact_line` kept, as the criterion's "none passing" follow-up says.
+- **How not to repeat it:** before a proxy's mark becomes a stop, measure the proxy on every outcome class of the pairs (right -> wrong, wrong -> right, both right, both wrong) and check the criterion's own condition at value level (the committed answer, not any shared word). A proxy that fires as often where nothing went wrong is no evidence of harm. Neighbours: PB-17 (path noise read as an act's effect), PB-48 (a pair is two draws), PB-53 (a reader that checks the wrong text).
 
 ---
 
@@ -1163,9 +1174,9 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **วิธีไม่ให้ซ้ำ:** steer หน่วยที่เล็กที่สุดที่ตอบได้; ตรวจ atom ทุกตัวกับ gold (alias match) และนับตัวที่ค้างแยกไว้
 - **วัดกับรูปของส่วนที่สกัด (SE5, 2026-12-18; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`;
   [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json)):** แม้ส่วนที่สกัดทุกตัวมี gold alias (`passage` 104 / 104,
-  `subject_relation` 76 / 76; ไม่มี atom ผิด) สองรูปที่ steer ข้อความมากกว่าบรรทัดข้อเท็จจริงก็ยังหยุด: ใน 3 คู่ที่ถูกภายใต้ `fact_line` และผิดภายใต้รูปนั้น
-  (`passage` popqa-5913311#0/1, simpleqa-1258#0/1; `subject_relation` popqa-1787935#1/0) คำในส่วนที่สกัดของรูปนั้นที่ไม่อยู่ในบรรทัดข้อเท็จจริงปรากฏในคำตอบ
-  เป็นการอ่านจาก 3 คู่ของ development look: หน่วยที่เล็กที่สุดยังใช้ได้แม้ส่วนที่สกัดที่ใหญ่กว่ามี gold ด้วย; บรรทัดข้อเท็จจริงยังเป็นรูปของ SE3 (IV-S1)
+  `subject_relation` 76 / 76; ไม่มี atom ผิด) สองรูปที่ steer ข้อความมากกว่าบรรทัดข้อเท็จจริงไม่ผ่านทั้งคู่ การถูกกลายเป็นผิดเพราะส่วนที่สกัดที่ใหญ่กว่า
+  อ่านครั้งแรกใน 3 คู่จากตัวนำระดับคำ และถูกถอนเมื่อตรวจซ้ำระดับค่า (ไม่พบการหยุด; ERRATA MR-80, PB-55) รอบนี้จึงไม่แสดงความเสียหายจากส่วนที่สกัดที่ใหญ่กว่า
+  แสดงเพียงว่าไม่ได้ผลดี; บรรทัดข้อเท็จจริงยังเป็นรูปของ SE3 (IV-S1)
 
 ### PB-26 สร้างก่อนนับช่อง
 - **กรณี:** สร้างกลไกก่อนที่ first pass จะบอกว่า model พลาดตรงไหนที่จุดของมัน
@@ -1708,7 +1719,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **วิธีไม่ให้ซ้ำ:** executable ที่กล่องใช้ส่งเป็น path เต็มเสมอ ไม่พึ่ง PATH ของใคร และ probe ของกล่องรันโปรแกรมจริงแล้วตรวจรุ่นที่ได้กับรุ่นที่ต้องการ ไม่ใช่แค่ถามว่ามี backend ไหม (CM-12)
   เพดานรายกล่องต้องตั้งข้างใน namespace ของกล่องเอง rlimit ที่ตั้งให้ตัวที่สร้างกำแพงเป็นของตัวนั้น และถูกนับรวมกับทุกอย่างที่ user ของมันรัน
 
-### PB-50 steer ที่ retrieve มา ถูก mark และเข้าคิวแล้วแต่ไม่ถูกใช้ ("no plan in time"): 3 จาก 49 บน LANTA ส่วน PC ใช้ครบ 55 จาก 55
+### PB-50 steer ที่ retrieve มา ถูก mark และเข้าคิวแล้วแต่ไม่ถูกใช้ ("no plan in time"): 3 จาก 49 บน LANTA; บน PC ใช้ครบ 55 จาก 55 ฝั่ง check ของ SE3 แต่ไม่ถูกใช้รูปละ 1 ในรอบ fork ของ SE5
 - **กรณี:** stream detector mark จังหวะหนึ่งและใส่ steer เข้าคิว (ที่นี่คือ SE3 (a): step back ก่อนชื่อที่เดา แล้ว steer ข้อเท็จจริงที่ retrieve มาในเสียงของ model)
   และ event ถูกบันทึกเป็น `applied` False เหตุผล `no plan in time`: steer ไม่ได้ทำงานและคำตอบไปต่อเป็นของ model เอง
   ไม่ใช่ PB-47 (เหตุผล `no plan: the service made none`: ไม่เคยมี plan) ชนิดที่น่าจะเป็นคือที่ Q11 ใน [แผน modules](../plans/2026-12-02-modules-master-plan.md)
@@ -1721,6 +1732,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   (`no plan in time`) ทั้งสามผิดตาม rule** PC ใช้ครบ 55 จาก 55 ([`se3-check-oracle.json`](../../results/modules-1201/se3-check-oracle.json);
   4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER) 3 จาก 49 ตรงนี้กับ 3 จาก 49 ของ Q11 (code output ของ stage 1 ใน fresh-1211 บน PC, PB-47)
   เป็นคนละชุดกัน
+  **บน PC ก็เกิด (2026-12-18 รอบ fork ของ SE5; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`;
+  [`se5-read-se5.json`](../../results/modules-1205/se5-read-se5.json) `stop_wrong_atom.not_applied`):** `no plan in time` รูปละหนึ่ง:
+  `passage` ใช้ 103 จาก 104 (popqa-6205548#1/1 ไม่ถูกใช้), `subject_relation` 75 จาก 76 (popqa-1693517#1/1 ไม่ถูกใช้); ฝั่งอ้างอิง `fact_line` ใช้
+  104 จาก 104 และ 76 จาก 76 บนคู่เหล่านั้น PC จึงไม่ได้ปลอดจากมัน ทั้งสองคำตอบยังอยู่ในคู่
 - **สาเหตุ:** ยังไม่พบ เรื่องเวลายังเปิดอยู่ event บอกว่า plan มาช้า ไม่ได้บอกว่าทำไม ที่ยังไม่ได้อ่าน: เวลาจาก ask ถึง plan ของสามคำตอบนั้น
   ที่เป็นตัวเลือกแต่ยังไม่ได้ทดสอบ: service ตามหลัง shim ภายใต้โหลดของ job, CPU หรือ Python ของ LANTA ช้ากว่าของ PC, การรอ 50 ms ของ shim (PB-13) สั้นเกินไป
   สำหรับ step ที่รันที่นั่นด้วยความเร็วนี้ ยังไม่มีอะไรที่อ่านแล้วบอกว่าความผิดเป็นของ LANTA ของกลไก หรือของการรอ
@@ -1757,5 +1772,13 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **กรณี:** API reader (`tools/igc/answer_check.py`) รันบน record ที่จบแล้วของรอบหนึ่ง และการอ่านนำ verdict มาจับกับคู่; record ที่จบแล้วตัวหนึ่งไม่มี verdict และการอ่านรายงานว่า reader ครบ ขณะที่นับคำตอบนั้นไว้ใน "ไม่มี verdict นับเป็นผิด" ของฝั่งรูปแบบ
 - **หลักฐาน (2026-12-18; รอบ SE5 tag `se5`; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`; [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json), `reader_fix`; id และจำนวนเท่านั้น):** `passage` popqa-1121512#1 sample 1: record ที่จบแล้ว (3,921 ตัวอักษร มี `</think>`) ไม่มี verdict หลัง `answer_check` รอบแรก การอ่านของ master agent บนรอบแรกนั้นแสดง `reader_complete` เป็น true ข้างกับ record ที่อยู่ใน `form_no_verdict_counted_wrong` รัน `answer_check` ใหม่บน PC (ใช้ `verdicts.json` เดิมต่อ) ได้ verdict ครบ (104 verdict) อ่านใหม่แล้ว reader ของ `passage` เปลี่ยนจาก 15 ต่อ 11 (นำ 4 p 0.279) เป็น 16 ต่อ 11 (นำ 5 p 0.221) และ `form_no_verdict_counted_wrong` ว่าง ([`se5-read-se5.json`](../../results/modules-1205/se5-read-se5.json)) verdict นี้ไม่เปลี่ยนผล (ไม่ผ่านทั้งก่อนและหลัง)
 - **สาเหตุ:** ยังไม่พบ ยังไม่ได้อ่านว่าทำไมรอบแรกจึงข้าม record นั้น; จากที่เห็น flag ความครบของการอ่านไม่ครอบคำตอบฝั่งรูปแบบที่ไม่มี verdict (อนุมานจากสอง field ที่อยู่ข้างกัน ยังไม่ได้อ่านโค้ด)
-- **การแก้หรือสถานะ:** เติมช่องว่างด้วยการรัน `answer_check` ใหม่และอ่านใหม่; ตัว flag ยังเปิด
+- **สิ่งที่โค้ดบอก (`tools/igc/answer_check.py` อ่าน 2026-12-18 ไม่ได้รัน):** script ไม่มี exit code ของตัวเอง exit 1 มาจาก Python เอง: `SystemExit` พร้อมข้อความเมื่อไฟล์ env ไม่มี `ANSWER_CHECK_BASE_URL`, `_API_KEY` หรือ `_MODEL` (เกิดก่อนอ่านใด ๆ จึงไม่ใช่การรันซ้ำที่เติม verdict) หรือ exception ที่ไม่มีใครจับ verdict ถูกเขียนลง `verdicts.json` ทีละตัวเมื่อได้มา (`read_all`) ก่อนจะอ่าน `records.json` อีกครั้ง เขียน `triage.json` และพิมพ์แถวที่ไม่ตรงกัน exception ในส่วนท้ายนั้น (ไฟล์ record ที่เขียนไม่เสร็จ แถวที่ triage รับไม่ได้ หรือการพิมพ์ที่ encoding ของ console รับไม่ได้) จึงจบด้วย exit 1 โดย verdict ที่ได้มายังถูกบันทึก ยังไม่ได้อ่านว่าการรันซ้ำจบด้วยข้อไหน (ไม่ได้เปิด log) โค้ดยังชี้ตัวเลือกสาเหตุของช่องว่างรอบแรก: `read_one` เลิกหลังลอง 4 ครั้งเมื่อเจอ error ของเครือข่ายหรือการ parse หรือคำตอบที่ parse ไม่ได้ พิมพ์เพียง id กับชนิด error แล้วไม่คืน verdict และการรันยังจบด้วย 0; การรันซ้ำถามใหม่ทุก key ที่ `verdicts.json` ยังไม่มี
+- **การแก้หรือสถานะ:** เติมช่องว่างด้วยการรัน `answer_check` ใหม่ (จบด้วย exit 1 และ verdict ที่ขาดถูกบันทึก ตามที่โค้ดข้างบนเปิดให้เป็นได้) และอ่านใหม่; ตัว flag ยังเปิด
 - **วิธีไม่ให้ซ้ำ:** ก่อนเชื่อการอ่าน เทียบจำนวน verdict กับจำนวน record ที่จบแล้วทั้งสองฝั่ง และถือว่าคำตอบใดในรายการ "ไม่มี verdict" แปลว่า reader ไม่ครบ ไม่ว่า flag จะบอกอะไร; รัน reader ใหม่ก่อนอ่าน คำตอบที่จบแล้วจึงไม่ถูกนับผิดเพียงเพราะไม่มี verdict เพื่อนบ้าน: PB-19 (scorer ที่อ่านต่างจากที่ตั้งใจ), PB-44 (คำตอบที่จบแล้วแต่ไม่มี record)
+
+### PB-55 ตัวนำจากคำที่ซ้อนกันถูกใช้เป็นคำตัดสินการหยุด โดยไม่ดู base rate ของมัน
+- **กรณี:** กฎหยุดถามว่าคำตอบที่ถูกกลายเป็นผิดเพราะสิ่งที่ steer หรือไม่ (ค่าผิดอยู่ในข้อความที่ steer และไม่อยู่ในของตัวอ้างอิง) ตัวแทนราคาถูกชี้คู่ที่มีคำบางคำในคำตอบอยู่ในข้อความที่ arm steer และไม่อยู่ในของตัวอ้างอิง; คู่ที่มันชี้ถูกเขียนเป็นการหยุด ทั้งที่ไม่เคยวัดตัวแทนนี้บนคู่ที่ไม่ได้กลายเป็นผิด
+- **หลักฐาน (2026-12-18; รอบ SE5 tag `se5`; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`; [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json) `stop_right_to_wrong_by_steer`; จำนวนและ id เท่านั้น):** ตัวนำระดับคำ (`se5_fork_read.narrow` ซึ่ง docstring เรียกว่า "a lead for the read of the wide list, not a verdict") ชี้ `passage` 3 คู่ และ `subject_relation` 1 คู่; 3 คู่ถูกเขียนเป็นการหยุด (`passage` popqa-5913311#0/1, simpleqa-1258#0/1; `subject_relation` popqa-1787935#1/0) และบันทึกเช่นนั้นใน commit ab11a42 และ 299e589 การตรวจซ้ำ (`recheck_2026_12_18`) วัด base rate ของตัวนำบนคู่ที่ส่วนที่สกัดต่างกัน ตาม reader: `passage` ถูกกลายเป็นผิด 2 / 9, ผิดกลายเป็นถูก 5 / 12, ถูกทั้งคู่ 11 / 16, ผิดทั้งคู่ 11 / 42; `subject_relation` 1 / 2, 1 / 7, 3 / 7, 6 / 38 มันจึงยิงบ่อยอย่างน้อยเท่ากันในที่ที่รูปแบบไม่ได้ทำให้แย่ลง ในระดับค่า (คำของคำตอบที่ยืนยัน หักคำของคำถามและของ gold) คำที่อยู่เฉพาะในส่วนที่สกัดของรูปคือ 2 จาก 26, 2 จาก 31, 6 จาก 10 และ 2 จาก 10 `all_in_form_value` เป็น false ทั้งสี่: ไม่มีคำตอบที่ยืนยันตัวใดอยู่ในส่วนที่สกัด การหยุดถูกถอน ทั้งสองรูปเป็น `no_pass` (ERRATA MR-80)
+- **สาเหตุ:** docstring ของตัวแทนบอกเองว่าเป็นตัวนำ การอ่านครั้งแรกใช้เครื่องหมายของมันเป็นคำตัดสิน และไม่ได้นับว่ามันยิงบ่อยแค่ไหนบนคู่ที่ไม่ได้กลายเป็นผิด
+- **การแก้หรือสถานะ:** ถอนใน docs แล้ว (แถว SE5 และรายการ 4 ของ Next up ในแผน, IV-S1, PB-25, `[^se5]` ใน INDEX และ benchmarks); SE5 ปิดเป็น `no_pass` โดยคง `fact_line` ตามที่เกณฑ์เขียนไว้สำหรับกรณีไม่มีรูปใดผ่าน
+- **วิธีไม่ให้ซ้ำ:** ก่อนให้เครื่องหมายของตัวแทนกลายเป็นการหยุด วัดตัวแทนบนทุกชนิดผลของคู่ (ถูกกลายเป็นผิด ผิดกลายเป็นถูก ถูกทั้งคู่ ผิดทั้งคู่) และตรวจเงื่อนไขของเกณฑ์เองในระดับค่า (คำตอบที่ยืนยัน ไม่ใช่คำใดก็ได้ที่ซ้ำกัน) ตัวแทนที่ยิงบ่อยเท่ากันในที่ที่ไม่มีอะไรผิด ไม่ใช่หลักฐานของความเสียหาย เพื่อนบ้าน: PB-17 (path noise ที่ถูกอ่านเป็นผลของ act), PB-48 (คู่หนึ่งคือการสุ่มสองครั้ง), PB-53 (ตัวอ่านที่ตรวจข้อความผิดตัว)
