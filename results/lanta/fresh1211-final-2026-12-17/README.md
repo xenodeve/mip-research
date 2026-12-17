@@ -99,6 +99,19 @@ has one shell); the tool kept it in a local tool-output file, of which the first
 fields; no record content). The file was deleted after a `grep -rl` of its name over the repo (which scanned `results/`, final-half
 files included, and printed nothing). Since then no other helper call runs while a fetch runs.
 
+## Finish on the PC (2026-12-18 ~00:00)
+
+`scripts/lanta/finish-on-pc.sh D:/mip-back/f1211final-py4fal/py4f-fresh-1211-final py4fal C:/Users/xenod/mip-work/run-8e0d7d1
+C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211-final`: rc 0; each room bank's sha256 prefix and line count equal the job's
+(c00 26 / `2cad053a2da16da5`, c01 26 / `b7710bf164cc8f98`, c02 25 / `6d5f2ea11860c6cf`, c03 25 / `ab068d1ac15b3f3d`); 0 replies with no
+verdict in every arm folder of every attempt; read-ban exit 0 per chain; every chain DONE (fork-bank-right included: its status lines
+were dropped from the agent's view by a word filter, its DONE and read-py4fal.json are present); read-ban over the 4 room shards exit 0.
+dead.json after `--complete`: right, c00, c01, c03 and c02-r2 not dead (sticky: c03 py4fal 1, c02-r2 py4fal 1), c02 dead with 3 py4fal
+hit keys (rerun in -r2), as on LANTA.
+
+A8 tripwire (step 4 below): 0 `stream action` and 0 `stream action refused` events in all 12 arm folders' records (457 records; the
+event kinds present are `answer close`, `answer rewind`, `code ban`, `code ban withheld`, names only). Nothing to read first.
+
 ## What remains, in order
 
 1. c03 (6815945) and c02-r2 (6816993) run; -r3 for c02 only if -r2 dies (rule d).
