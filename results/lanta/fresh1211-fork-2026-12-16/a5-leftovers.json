@@ -85,9 +85,11 @@
   },
   "reason": "Not armed by design: the box value holds a dict or a set, so tir4b's _code_ban_build sets no ban (its count 'not armed: the box value holds a dict or a set'); the ban arm's one channel ask per answer came back armed false / why not_asked, no step carried or withheld a ban, and both arms wrote 62 continuation tokens. read_extras' false_ended test has no unordered exemption, so it lists these answers.",
   "per_id": {
-   "py4fgen-202#0": "unordered box value (dict or set): ban never armed (1 ask, not_asked, armed false), 0 ban steps, 0 withheld, finish stop; the reply ends on the one value proved false (the seeded step back)",
+   "py4fgen-202#0": "unordered box value (dict or set): ban never armed (1 ask, not_asked, armed false), 0 ban steps, 0 withheld, finish stop; the reply ends on the one value proved false (the seeded step back's value, also stated in the thinking: false_values 1 with the seed alone, 1 with the thinking alone, 1 with both)",
    "py4fgen-202#1": "the same as #0: unordered box value, never armed (1 ask, not_asked), 0 ban steps, 0 withheld, finish stop"
   },
+  "class": "(4) other (diagnostics.false_ended_no_ban_hit: the declared bound, unknown on the false side and the known gap each presume an armed ban; none was built)",
+  "reader_beside": "not right in either arm (from read-ban's lists, section 4)",
   "not_run": "py4f_replay.py --only: not needed (its own test returns \"not armed: the box value holds a dict or a set\" before any step)"
  },
  "item2_cells": {

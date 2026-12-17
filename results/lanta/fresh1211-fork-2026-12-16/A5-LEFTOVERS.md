@@ -18,8 +18,13 @@ scores rule 28 as scored (26 stop + 2 length) against 1, and reader 22 (length w
 
 - **`py4fgen-202#0`:** the box value holds a dict or a set, so the ban was never armed (`tir4b._code_ban_build`'s exemption: "not
   armed: the box value holds a dict or a set"). The ban trace shows 1 ask, `armed` false, why `not_asked`. There are 0 ban steps and
-  0 withheld steps, and the finish is `stop`. The reply ends on the one value proved false, the seeded step back.
+  0 withheld steps, and the finish is `stop`. The reply ends on the one value proved false. That value is the seeded step back's,
+  and the thinking states the same value: `false_values` gives 1 with the seed alone, 1 with the thinking alone and 1 with both.
 - **`py4fgen-202#1`:** the same: an unordered box value, never armed (1 ask, `not_asked`), 0 ban steps, 0 withheld steps, finish `stop`.
+
+**Class, by A5's four (`diagnostics.false_ended_no_ban_hit`):** (4) other. The other three are the declared bound, 'unknown' on the
+false side and the known bracket-comment gap, and each presumes an armed ban. Here no ban was built. The reader's verdict beside
+each id comes from read-ban's lists (section 4): not right in either arm.
 
 Checked with the frozen tree `run-8e0d7d1`'s own arming test on the bank row. The box value is readable, 1 value is proved false at
 the fork start, and `code_check.unordered` is true. In all four answers both arms wrote 62 continuation tokens with no event.
@@ -73,6 +78,7 @@ wrong whatever the rule says (A7). "No rec." means no record. The reader's right
 | strings/n3/medium | 8 (3) | 0 / 8 | 2 / 6 / 0 | 1 |
 | strings/n3/small | 2 (1) | 0 / 2 | 0 / 2 / 0 | 0 |
 
+In lists/n2/small the ban arm's reader right (2) is above its rule right (1): that is `327#3`, rule wrong and reader right (section 4).
 The ref reader right count equals the ref rule right count in every cell. In the right bank's 15 cells every answer is right in both arms,
 except arith/n3/medium, where ref has 1 right and 1 wrong. The ids per cell are in the JSON.
 
