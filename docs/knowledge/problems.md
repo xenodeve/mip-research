@@ -594,6 +594,12 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   WinError 10055 (WSAENOBUFS) at connect is an `OSError` that is neither a time-out nor a refusal, so it is still resent. `SEND_WAITS`
   equals the old `CONNECT_WAITS`: (1, 2, 4, 8, 16, 32, 60, 60, 60) s (`tir4b.py:3961`, `py4d_fork.py:79`). Tests:
   `tools/test_py4d_fork_post.py` `test_a_connect_time_out_is_raised_at_once`, `test_a_connect_failure_is_sent_again` (ENOBUFS).
+- **Seen again (fresh-1217 stage 1, 2026-12-19; same build, tree `run-62a2258`, RTX 5060 Ti):** `c05` (`bed4/fp-pyf17-c05`, started
+  11:49) stopped at 66 of 86 answers after about 80 minutes, tir4b exit 1, the same signature (`ConnectionAbortedError` WinError
+  10053 out of `send()`; the server log's last line the channel's "the service closed the connection"). `c00`-`c04` (430 answers)
+  had finished without it. The frozen tree has no `http_send`, so the chunk runs again whole as `fp-pyf17-c05-r2` under A11's
+  stage-1 rule ("a chunk that fails runs again under the next free name"); the 66 partial answers stay on disk, never counted. If
+  `-r2` fails the same way the stage stops and comes back for a decision.
 - **Status:** fix built (above); open until it is in a frozen tree.
 - **How not to repeat it:** a first pass split into chunks is planned with a whole-chunk re-run rule written before the run (what counts,
   what is kept and never pooled); a stage that cannot survive one dropped connection is a known cost per chunk, not a surprise.
@@ -1472,6 +1478,11 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   (WSAENOBUFS) ตอน connect เป็น `OSError` ที่ไม่ใช่ time-out และไม่ใช่การปฏิเสธ จึงยังส่งซ้ำ `SEND_WAITS` เท่ากับ `CONNECT_WAITS` เดิม:
   (1, 2, 4, 8, 16, 32, 60, 60, 60) วินาที (`tir4b.py:3961`, `py4d_fork.py:79`) test: `tools/test_py4d_fork_post.py`
   `test_a_connect_time_out_is_raised_at_once`, `test_a_connect_failure_is_sent_again` (ENOBUFS)
+- **พบอีก (fresh-1217 stage 1, 2026-12-19; build เดียวกัน, tree `run-62a2258`, RTX 5060 Ti):** `c05` (`bed4/fp-pyf17-c05`, เริ่ม 11:49)
+  หยุดที่ 66 จาก 86 คำตอบหลังราว 80 นาที tir4b exit 1 ลักษณะเดียวกัน (`ConnectionAbortedError` WinError 10053 จาก `send()`; บรรทัดสุดท้ายของ
+  log ฝั่ง server คือ "the service closed the connection" ของ channel) `c00`-`c04` (430 คำตอบ) จบโดยไม่เจอ frozen tree ไม่มี `http_send`
+  จึงรัน chunk ใหม่ทั้งหมดเป็น `fp-pyf17-c05-r2` ตามกฎ stage 1 ของ A11 ("chunk ที่ล้มเหลวรันใหม่ใต้ชื่อว่างถัดไป"); 66 คำตอบที่ได้ครึ่งทาง
+  เก็บไว้บนดิสก์ ไม่นับ ถ้า `-r2` ล้มแบบเดียวกัน stage หยุดแล้วกลับมาให้ตัดสินใจ
 - **สถานะ:** สร้างการแก้แล้ว (ด้านบน); เปิดจนกว่าจะอยู่ใน frozen tree
 - **วิธีไม่ให้ซ้ำ:** first pass ที่แบ่งเป็น chunk ต้องเขียนกฎการรันซ้ำทั้ง chunk ก่อนรัน (อะไรนับ อะไรเก็บไว้และไม่รวม) stage ที่รอด connection หลุดครั้งเดียวไม่ได้
   เป็นต้นทุนที่รู้ล่วงหน้าต่อ chunk ไม่ใช่เรื่องเซอร์ไพรส์
